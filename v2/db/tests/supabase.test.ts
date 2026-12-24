@@ -29,8 +29,8 @@ describe.runIf(verfuegbar())("Nachbau Supabase: PostgreSQL 16 + PostgREST + supa
     expect(ohneRls).toBe("0");
   });
 
-  test("Simon lädt seinen offline eingerichteten Haushalt hoch", async () => {
-    await a.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [H]);
+  test("Noah lädt seinen offline eingerichteten Haushalt hoch", async () => {
+    await a.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H]);
     const p = (await a.query<{ id: string }>(`select id from person where sort = 1`)).rows[0].id;
     await a.query(`insert into household_member (household_id, user_id, role, person_id) values ($1, $2, 'owner', $3)`, [H, SIMON, p]);
     syncA = new SyncEngine(a, new SupabaseRemote(client(SIMON)));
@@ -65,8 +65,8 @@ describe.runIf(verfuegbar())("Nachbau Supabase: PostgreSQL 16 + PostgREST + supa
   });
 
   test("Änderungen, Löschen und Zeitstempel über PostgREST", async () => {
-    const ep = (await b.query<{ id: string }>(`select id from account where name = 'Eliana Privat'`)).rows[0].id;
-    await b.query(`insert into payment_method (household_id, account_id, kind, label, card_last4) values ($1, $2, 'debit_card', 'Debit Eliana', '0815')`, [H, ep]);
+    const ep = (await b.query<{ id: string }>(`select id from account where name = 'Lea Privat'`)).rows[0].id;
+    await b.query(`insert into payment_method (household_id, account_id, kind, label, card_last4) values ($1, $2, 'debit_card', 'Debit Lea', '0815')`, [H, ep]);
     await a.query(`update category set name = 'Getränke und Kaffee' where name = 'Getränke'`);
     await a.query(`update household_setting set price_jump_threshold_pct = 12.5`);
     expect((await syncB.sync()).error).toBeUndefined();
@@ -86,8 +86,8 @@ describe.runIf(verfuegbar())("Nachbau Supabase: PostgreSQL 16 + PostgREST + supa
 
   test("M2: Belege über PostgREST – Server-Trigger blockieren nicht, Saldo gleich", async () => {
     const q = async (db: Db, sql: string) => (await db.query<{ id: string }>(sql)).rows[0].id;
-    const leben = await q(a, `select id from account where name = 'Gemeinsam Leben'`), sp = await q(a, `select id from account where name = 'Simon Privat'`);
-    const ep = await q(a, `select id from account where name = 'Eliana Privat'`), simon = await q(a, `select id from person where sort = 1`);
+    const leben = await q(a, `select id from account where name = 'Gemeinsam Leben'`), sp = await q(a, `select id from account where name = 'Noah Privat'`);
+    const ep = await q(a, `select id from account where name = 'Lea Privat'`), simon = await q(a, `select id from person where sort = 1`);
     const id = await belegSpeichern(a, { household: H, art: "purchase", datum: "2026-10-14", laden: "00000000-0000-4000-8000-000000000001", total: 37.18,
       topf: leben, kaeufer: simon, kategorie: null,
       positionen: [{ text: "Kaffee", betrag: 9, rabatt: 3.9, kategorie: null, topf: null }, { text: "Creme", betrag: 15.8, kategorie: null, topf: ep }],
@@ -98,7 +98,7 @@ describe.runIf(verfuegbar())("Nachbau Supabase: PostgreSQL 16 + PostgREST + supa
     expect(await saldo(b)).toEqual(await saldo(a));
     expect(sql(`copy (select count(*) from line_item where transaction_id = '${id}') to stdout`).trim()).toBe("3");
     expect(sql(`copy (select item_discount from line_item where raw_text = 'Kaffee') to stdout`).trim()).toBe("3.90");
-    // Eliana ändert den Beleg (Status wechselt auf dem Server needs_review → confirmed mit neuen Positionen)
+    // Lea ändert den Beleg (Status wechselt auf dem Server needs_review → confirmed mit neuen Positionen)
     const beleg = (await belegLaden(b, id))!;
     beleg.positionen[1].topf = null;
     await belegSpeichern(b, beleg);
@@ -112,7 +112,7 @@ describe.runIf(verfuegbar())("Nachbau Supabase: PostgreSQL 16 + PostgREST + supa
   test("M4: Artikel, Regalpreise und gelesene Alarme über PostgREST; Views schützen fremde Daten", async () => {
     const q = async (sql: string, p: unknown[] = []) => (await a.query<{ id: string }>(sql, p)).rows[0].id;
     const COOP = "00000000-0000-4000-8000-000000000002", LIDL = "00000000-0000-4000-8000-000000000004";
-    const leben = await q(`select id from account where name = 'Gemeinsam Leben'`), sp = await q(`select id from account where name = 'Simon Privat'`);
+    const leben = await q(`select id from account where name = 'Gemeinsam Leben'`), sp = await q(`select id from account where name = 'Noah Privat'`);
     const simon = await q(`select id from person where sort = 1`);
     const chips = await q(`select produkt_sichern($1, 'Kartoffelchips', null, 'per_1kg') as id`, [H]);
     // Zwei Packungen desselben Artikels, beide neu in derselben Sendung: der Nachfolger verweist auf den Vorgänger

@@ -18,13 +18,13 @@ describe("Abgleich Handy ↔ Server", () => {
     b = await handy();
   });
 
-  test("Simon richtet offline ein, alles landet in der Outbox", async () => {
-    await a.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [H]);
+  test("Noah richtet offline ein, alles landet in der Outbox", async () => {
+    await a.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H]);
     expect(await zahl(a, `select count(*) n from _outbox`)).toBe(72);
   });
 
   test("Erster Abgleich nach dem Login lädt alles hoch", async () => {
-    const simonPerson = (await a.query<{ id: string }>(`select id from person where display_name = 'Simon'`)).rows[0].id;
+    const simonPerson = (await a.query<{ id: string }>(`select id from person where display_name = 'Noah'`)).rows[0].id;
     await a.query(`insert into household_member (household_id, user_id, role, person_id) values ($1, $2, 'owner', $3)`, [H, SIMON, simonPerson]);
     syncA = new SyncEngine(a, new PGliteRemote(srv, SIMON));
     const r = await syncA.sync();
@@ -47,7 +47,7 @@ describe("Abgleich Handy ↔ Server", () => {
     await expect(fremd.rpc("join_household", { p_code: "FALSCH12" })).rejects.toThrow(/ungültig/);
   });
 
-  test("Eliana tritt mit einem Code bei und bekommt alles", async () => {
+  test("Lea tritt mit einem Code bei und bekommt alles", async () => {
     const code = await new PGliteRemote(srv, SIMON).rpc<string>("create_invite", { p_household: H });
     expect(code).toMatch(/^[A-Z2-9]{8}$/);
     const hh = await new PGliteRemote(srv, ELIANA).rpc<string>("join_household", { p_code: code.toLowerCase() });
@@ -57,20 +57,20 @@ describe("Abgleich Handy ↔ Server", () => {
     const r = await syncB.sync();
     expect(r.error).toBeUndefined();
     expect(r.pulled).toBeGreaterThanOrEqual(74);
-    expect((await syncA.sync()).error).toBeUndefined();   // Simon holt Elianas Mitgliedschaft ab
+    expect((await syncA.sync()).error).toBeUndefined();   // Noah holt Leas Mitgliedschaft ab
     const ia = await abbild(a, H);
     expect(ia.household_member).toHaveLength(2);
     expect(await abbild(b, H)).toEqual(ia);
   });
 
   test("Änderungen auf beiden Handys laufen zusammen", async () => {
-    // Eliana ordnet ihren Login ihrer Person zu und legt ihre Twint an
-    const eliana = (await b.query<{ id: string }>(`select id from person where display_name = 'Eliana'`)).rows[0].id;
+    // Lea ordnet ihren Login ihrer Person zu und legt ihre Twint an
+    const eliana = (await b.query<{ id: string }>(`select id from person where display_name = 'Lea'`)).rows[0].id;
     await b.query(`update household_member set person_id = $1 where user_id = $2`, [eliana, ELIANA]);
-    const ep = (await b.query<{ id: string }>(`select id from account where name = 'Eliana Privat'`)).rows[0].id;
-    await b.query(`insert into payment_method (household_id, account_id, holder_person_id, kind, label) values ($1, $2, $3, 'twint', 'Twint Eliana')`, [H, ep, eliana]);
+    const ep = (await b.query<{ id: string }>(`select id from account where name = 'Lea Privat'`)).rows[0].id;
+    await b.query(`insert into payment_method (household_id, account_id, holder_person_id, kind, label) values ($1, $2, $3, 'twint', 'Twint Lea')`, [H, ep, eliana]);
     await b.query(`update category set default_cost_account_id = (select id from account where name = 'Gemeinsam Leben') where name = 'Velo'`);
-    // Simon benennt gleichzeitig eine Kategorie um und erfasst ein Kind
+    // Noah benennt gleichzeitig eine Kategorie um und erfasst ein Kind
     await a.query(`update category set name = 'Getränke und Kaffee' where name = 'Getränke'`);
     await a.query(`insert into person (household_id, display_name, role, sort, birth_date) values ($1, 'Kind 1', 'child', 3, '2027-03-01')`, [H]);
     expect((await syncB.sync()).error).toBeUndefined();
@@ -84,7 +84,7 @@ describe("Abgleich Handy ↔ Server", () => {
   });
 
   test("Löschen wird an das andere Handy weitergegeben", async () => {
-    await a.query(`delete from payment_method where label = 'Twint Eliana'`);
+    await a.query(`delete from payment_method where label = 'Twint Lea'`);
     expect((await syncA.sync()).error).toBeUndefined();
     const r = await syncB.sync();
     expect(r.deleted).toBe(1);
@@ -93,10 +93,10 @@ describe("Abgleich Handy ↔ Server", () => {
   });
 
   test("Später zuletzt geändert gewinnt; die Outbox bleibt leer", async () => {
-    await a.query(`update person set color = '#1c6a4f' where display_name = 'Simon'`);
-    await b.query(`update person set color = '#6250d6' where display_name = 'Simon'`);
+    await a.query(`update person set color = '#1c6a4f' where display_name = 'Noah'`);
+    await b.query(`update person set color = '#6250d6' where display_name = 'Noah'`);
     await syncA.sync(); await syncB.sync(); await syncA.sync();
-    const farbe = async (db: Db) => (await db.query<{ c: string }>(`select color c from person where display_name = 'Simon'`)).rows[0].c;
+    const farbe = async (db: Db) => (await db.query<{ c: string }>(`select color c from person where display_name = 'Noah'`)).rows[0].c;
     expect(await farbe(a)).toBe("#6250d6");
     expect(await farbe(b)).toBe("#6250d6");
     expect(await zahl(a, `select count(*) n from _outbox`)).toBe(0);
@@ -106,7 +106,7 @@ describe("Abgleich Handy ↔ Server", () => {
   test("Ein Topf mit falschen Anteilen wird vom Server abgewiesen", async () => {
     await a.query(`insert into account (household_id, name, kind) values ($1, 'Test', 'zweck')`, [H]);
     const acc = (await a.query<{ id: string }>(`select id from account where name = 'Test'`)).rows[0].id;
-    const simon = (await a.query<{ id: string }>(`select id from person where display_name = 'Simon'`)).rows[0].id;
+    const simon = (await a.query<{ id: string }>(`select id from person where display_name = 'Noah'`)).rows[0].id;
     await a.query(`insert into account_owner (account_id, person_id, share) values ($1, $2, 1.5)`, [acc, simon]).catch((e) => e);
     expect(await zahl(a, `select count(*) n from account_owner where account_id = $1`, [acc])).toBe(0);   // lokal schon abgewiesen (check)
     expect((await syncA.sync()).error).toBeUndefined();
@@ -118,8 +118,8 @@ describe("Server noch ohne die neueste Migration", () => {
     const alt = await server({ nurM1: true });
     const h = await handy();
     const hh = randomUUID(), user = randomUUID();
-    await h.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [hh]);
-    const p = (await h.query<{ id: string }>(`select id from person where display_name = 'Simon' and household_id = $1`, [hh])).rows[0].id;
+    await h.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [hh]);
+    const p = (await h.query<{ id: string }>(`select id from person where display_name = 'Noah' and household_id = $1`, [hh])).rows[0].id;
     await h.query(`insert into household_member (household_id, user_id, role, person_id) values ($1, $2, 'owner', $3)`, [hh, user, p]);
     const vorher = await zahl(h, `select count(*) n from _outbox`);
     const r = await new SyncEngine(h, new PGliteRemote(alt, user)).sync();

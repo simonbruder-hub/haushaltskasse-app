@@ -22,7 +22,7 @@ const H = id();
 await q(`insert into household (id,name) values ($1,'Altstetten')`, [H]);
 await q(`insert into household_setting (household_id) values ($1)`, [H]);
 const S = id(), E = id(), K = id();
-await q(`insert into person (id,household_id,display_name,sort) values ($1,$3,'Simon',1),($2,$3,'Eliana',2)`, [S, E, H]);
+await q(`insert into person (id,household_id,display_name,sort) values ($1,$3,'Noah',1),($2,$3,'Lea',2)`, [S, E, H]);
 await q(`insert into person_income (person_id,valid_from,net_monthly) values ($1,'2026-01-01',6500),($2,'2026-01-01',3500)`, [S, E]);
 
 // Konten/Töpfe. Heute: zwei Privatkonten + virtueller Topf «Gemeinsam Leben». Spar-/Freizeitkonten noch virtuell.
@@ -32,13 +32,13 @@ const konto = async (name, kind, owners, status = "virtual", opening = null, ben
   for (const [p, s] of owners) await q(`insert into account_owner (account_id, person_id, share) values ($1,$2,$3)`, [a, p, s]);
   return a;
 };
-const SP = await konto("Simon Privat", "privat", [[S, 1]], "active", "2026-01-01");
-const EP = await konto("Eliana Privat", "privat", [[E, 1]], "active", "2026-01-01");
+const SP = await konto("Noah Privat", "privat", [[S, 1]], "active", "2026-01-01");
+const EP = await konto("Lea Privat", "privat", [[E, 1]], "active", "2026-01-01");
 const LEBEN = await konto("Gemeinsam Leben", "leben", [[S, 0.5], [E, 0.5]]);
-const SS = await konto("Simon Sparen", "sparen", [[S, 1]]), ES = await konto("Eliana Sparen", "sparen", [[E, 1]]);
-const SF = await konto("Simon Freizeit", "freizeit", [[S, 1]]), EF = await konto("Eliana Freizeit", "freizeit", [[E, 1]]);
+const SS = await konto("Noah Sparen", "sparen", [[S, 1]]), ES = await konto("Lea Sparen", "sparen", [[E, 1]]);
+const SF = await konto("Noah Freizeit", "freizeit", [[S, 1]]), EF = await konto("Lea Freizeit", "freizeit", [[E, 1]]);
 await q(`update account set is_personal_default = true where id = any($1)`, [[SP, EP]]);
-gleich("Persönliche Töpfe", (await q(`select name from v_personal_account order by name`)).map(r => r.name), ["Eliana Privat", "Simon Privat"]);
+gleich("Persönliche Töpfe", (await q(`select name from v_personal_account order by name`)).map(r => r.name), ["Lea Privat", "Noah Privat"]);
 
 const migros = id(), coop = id(), lidl = id(), lidlDE = id(), resto = id(), vermieter = id(), velo = id();
 for (const [i, k, n, c] of [[migros, "migros", "Migros", "CH"], [coop, "coop", "Coop", "CH"], [lidl, "lidl", "Lidl", "CH"], [lidlDE, "lidl_de", "Lidl Konstanz", "DE"],
@@ -135,59 +135,59 @@ const obsK = await one(`select normalized_regular_base r, normalized_paid_base p
 gleich("A Kaffee regulär/kg", obsK.r, 25.80); gleich("A Kaffee bezahlt/kg", obsK.p, 18.00);
 gleich("A Bananen/kg", (await one(`select normalized_regular_base v from price_observation where line_item_id=$1`, [A.ids[2]])).v, 2.90);
 gleich("A Milch/l", (await one(`select normalized_paid_base v from price_observation where line_item_id=$1`, [A.ids[0]])).v, 1.65);
-gleich("A Milch 50/50", await anteil(A.ids[0]), { Simon: [1.65, 1.65], Eliana: [1.65, 1.65] });
-gleich("A Bananen: ungerader Rappen, Position 3 → Simon", await anteil(A.ids[2]), { Simon: [1.07, 1.07], Eliana: [1.06, 1.06] });
-gleich("A Shampoo privat Simon", await anteil(A.ids[3]), { Simon: [6.95, 6.95] });
-gleich("A Creme privat Eliana", await anteil(A.ids[4]), { Eliana: [15.80, 15.80] });
-gleich("A My Share (Gutschein ändert ihn nicht)", await myShare(A.t), { Simon: 14.17, Eliana: 23.01 });
+gleich("A Milch 50/50", await anteil(A.ids[0]), { Noah: [1.65, 1.65], Lea: [1.65, 1.65] });
+gleich("A Bananen: ungerader Rappen, Position 3 → Noah", await anteil(A.ids[2]), { Noah: [1.07, 1.07], Lea: [1.06, 1.06] });
+gleich("A Shampoo privat Noah", await anteil(A.ids[3]), { Noah: [6.95, 6.95] });
+gleich("A Creme privat Lea", await anteil(A.ids[4]), { Lea: [15.80, 15.80] });
+gleich("A My Share (Gutschein ändert ihn nicht)", await myShare(A.t), { Noah: 14.17, Lea: 23.01 });
 const gsA = Object.fromEntries((await q(`select p.display_name n, s.amount_base a from payment_share s join transaction_payment tp on tp.id=s.payment_id join person p on p.id=s.person_id where tp.transaction_id=$1 and tp.account_id is null`, [A.t])).map(r => [r.n, Number(r.a)]));
-gleich("A Gutschein anteilig wie der Einkauf", gsA, { Simon: 1.91, Eliana: 3.09 });
+gleich("A Gutschein anteilig wie der Einkauf", gsA, { Noah: 1.91, Lea: 3.09 });
 const alarmK = await one(`select kind, change_pct from price_alert where merchant_product_id=$1`, [pKaffeeM]);
 gleich("A Preissprung Kaffee", [alarmK.kind, Number(alarmK.change_pct)], ["price_jump", 12.17]);
 
 // Rückvergütung: kommt als Gutschrift im Monat, in dem sie eintrifft
 const C2 = await beleg({ datum: "2026-10-05", laden: coop, kind: "refund", total: -79.90, zahlungen: [["credit_card", -79.90, SP]],
   zeilen: [{ text: "RETOURE BRATPFANNE 28CM", type: "refund_or_return", reg: -79.90, cat: "Haushaltsartikel" }] });
-gleich("C Gutschrift 50/50", await anteil(C2.ids[0]), { Simon: [-39.95, -39.95], Eliana: [-39.95, -39.95] });
+gleich("C Gutschrift 50/50", await anteil(C2.ids[0]), { Noah: [-39.95, -39.95], Lea: [-39.95, -39.95] });
 
 const B = await beleg({ datum: "2026-10-10", laden: coop, total: 95.40, kaeufer: E, zahlungen: [["twint", 95.40, EP]],
   zeilen: [{ text: "Grosseinkauf", reg: 80.00, cat: "Lebensmittel" }, { text: "TOILETTENPAPIER 24 ROLLEN", reg: 15.40, cat: "Haushaltsartikel" }] });
-gleich("B 50/50", [await anteil(B.ids[0]), await anteil(B.ids[1])], [{ Simon: [40, 40], Eliana: [40, 40] }, { Simon: [7.70, 7.70], Eliana: [7.70, 7.70] }]);
+gleich("B 50/50", [await anteil(B.ids[0]), await anteil(B.ids[1])], [{ Noah: [40, 40], Lea: [40, 40] }, { Noah: [7.70, 7.70], Lea: [7.70, 7.70] }]);
 await beleg({ datum: "2026-10-11", laden: resto, total: 96, zahlungen: [["credit_card", 96, SP]],
   zeilen: [{ text: "Essen", reg: 84, cat: "Ausgehen" }, { text: "Trinkgeld", type: "deposit_or_fee", reg: 12, cat: "Ausgehen" }] });
 const D = await beleg({ datum: "2026-10-12", laden: lidlDE, total: 50.00, waehrung: "EUR", fx: 0.94, kaeufer: E, zahlungen: [["debit_card", 50.00, EP]],
   zeilen: [{ text: "Einkauf Teil 1", reg: 33.34, cat: "Lebensmittel" }, { text: "Einkauf Teil 2", reg: 16.66, cat: "Lebensmittel" }] });
 gleich("D Total CHF", (await one(`select total_amount_base v from transaction_header where id=$1`, [D.t])).v, 47.00);
-gleich("D EUR → CHF", [await anteil(D.ids[0]), await anteil(D.ids[1])], [{ Simon: [16.67, 15.67], Eliana: [16.67, 15.67] }, { Simon: [8.33, 7.83], Eliana: [8.33, 7.83] }]);
+gleich("D EUR → CHF", [await anteil(D.ids[0]), await anteil(D.ids[1])], [{ Noah: [16.67, 15.67], Lea: [16.67, 15.67] }, { Noah: [8.33, 7.83], Lea: [8.33, 7.83] }]);
 
-gleich("Saldo Phase 1", await saldo(), { Eliana: -473.37, Simon: 473.37 });
+gleich("Saldo Phase 1", await saldo(), { Lea: -473.37, Noah: 473.37 });
 await q(`insert into transfer (household_id,from_account_id,to_account_id,amount,transfer_date,kind) values ($1,$2,$3,300,'2026-10-13','settlement')`, [H, EP, SP]);
-gleich("Saldo nach Ausgleich 300", await saldo(), { Eliana: -173.37, Simon: 173.37 });
+gleich("Saldo nach Ausgleich 300", await saldo(), { Lea: -173.37, Noah: 173.37 });
 const vorschlag1 = await q(`select (select display_name from person where id=from_person_id) v, (select display_name from person where id=to_person_id) a, amount from suggest_settlements($1)`, [H]);
-gleich("Ausgleichsvorschlag", vorschlag1.map(r => [r.v, r.a, Number(r.amount)]), [["Eliana", "Simon", 173.37]]);
+gleich("Ausgleichsvorschlag", vorschlag1.map(r => [r.v, r.a, Number(r.amount)]), [["Lea", "Noah", 173.37]]);
 
 // ---------- Budgets pro Person (heute) ----------
 const bLeb = id(), bKos = id(), bHaus = id();
-await q(`insert into variable_budget (id,household_id,name,scope,person_id,category_id,monthly_amount,rollover_mode,valid_from) values ($1,$2,'Lebensmittel Simon','person',$3,$4,300,'surplus_only','2026-09-01')`, [bLeb, H, S, cat.Lebensmittel]);
-await q(`insert into variable_budget (id,household_id,name,scope,person_id,category_id,monthly_amount,valid_from) values ($1,$2,'Kosmetik Eliana','person',$3,$4,50,'2026-10-01')`, [bKos, H, E, cat.Kosmetik]);
-await q(`insert into variable_budget (id,household_id,name,scope,person_id,life_area_id,monthly_amount,valid_from) values ($1,$2,'Haushalt Simon','person',$3,$4,100,'2026-09-01')`, [bHaus, H, S, la.Haushalt]);
+await q(`insert into variable_budget (id,household_id,name,scope,person_id,category_id,monthly_amount,rollover_mode,valid_from) values ($1,$2,'Lebensmittel Noah','person',$3,$4,300,'surplus_only','2026-09-01')`, [bLeb, H, S, cat.Lebensmittel]);
+await q(`insert into variable_budget (id,household_id,name,scope,person_id,category_id,monthly_amount,valid_from) values ($1,$2,'Kosmetik Lea','person',$3,$4,50,'2026-10-01')`, [bKos, H, E, cat.Kosmetik]);
+await q(`insert into variable_budget (id,household_id,name,scope,person_id,life_area_id,monthly_amount,valid_from) values ($1,$2,'Haushalt Noah','person',$3,$4,100,'2026-09-01')`, [bHaus, H, S, la.Haushalt]);
 const bm = await q(`select month::text m, rollover_in, available, spent, carry_out from budget_months($1,'2026-10-14')`, [bLeb]);
-gleich("Lebensmittel Simon Sep", [bm[0].spent, bm[0].carry_out].map(Number), [226.65, 73.35]);
-gleich("Lebensmittel Simon Okt", [bm[1].rollover_in, bm[1].available, bm[1].spent].map(Number), [73.35, 373.35, 70.72]);
+gleich("Lebensmittel Noah Sep", [bm[0].spent, bm[0].carry_out].map(Number), [226.65, 73.35]);
+gleich("Lebensmittel Noah Okt", [bm[1].rollover_in, bm[1].available, bm[1].spent].map(Number), [73.35, 373.35, 70.72]);
 const sts = await one(`select * from safe_to_spend($1,'2026-10-14')`, [bLeb]);
-gleich("Safe-to-Spend Simon", [sts.remaining_days, Number(sts.safe_per_day), Number(sts.burn_rate_per_day), Number(sts.projected_month_spend), sts.pace],
+gleich("Safe-to-Spend Noah", [sts.remaining_days, Number(sts.safe_per_day), Number(sts.burn_rate_per_day), Number(sts.projected_month_spend), sts.pace],
   [18, 16.80, 5.05, 156.55, "on_track"]);
-gleich("Kosmetik Eliana (nur ihr Topf)", Number((await one(`select spent_before_today v from safe_to_spend($1,'2026-10-14')`, [bKos])).v), 15.80);
+gleich("Kosmetik Lea (nur ihr Topf)", Number((await one(`select spent_before_today v from safe_to_spend($1,'2026-10-14')`, [bKos])).v), 15.80);
 const bh = await q(`select month::text m, spent from budget_months($1,'2026-10-31') order by month`, [bHaus]);
-gleich("Haushalt Simon: Gutschrift im Oktober", bh.map(r => [r.m, Number(r.spent)]), [["2026-09-01", 39.95], ["2026-10-01", -32.25]]);
+gleich("Haushalt Noah: Gutschrift im Oktober", bh.map(r => [r.m, Number(r.spent)]), [["2026-09-01", 39.95], ["2026-10-01", -32.25]]);
 
 // ---------- Fixkosten, Verträge, Sinking Fund ----------
 await q(`insert into fixed_cost (household_id,name,life_area_id,cost_account_id,pay_from_account_id,amount,frequency,next_due_date)
-         values ($1,'Miete',$2,$3,$4,2400,'monthly','2026-11-01'),($1,'Halbtax Simon',$5,$6,$6,190,'annual','2027-03-01')`, [H, la.Haushalt, LEBEN, SP, la.Freizeit, SP]);
+         values ($1,'Miete',$2,$3,$4,2400,'monthly','2026-11-01'),($1,'Halbtax Noah',$5,$6,$6,190,'annual','2027-03-01')`, [H, la.Haushalt, LEBEN, SP, la.Freizeit, SP]);
 const fk = await q(`select name, monthly_equivalent from v_fixed_cost_monthly order by name`);
-gleich("Fixkosten Monatsäquivalent", fk.map(r => [r.name, Number(r.monthly_equivalent)]), [["Halbtax Simon", 15.83], ["Miete", 2400]]);
+gleich("Fixkosten Monatsäquivalent", fk.map(r => [r.name, Number(r.monthly_equivalent)]), [["Halbtax Noah", 15.83], ["Miete", 2400]]);
 const fkp = Object.fromEntries((await q(`select p.display_name n, monthly_share from v_fixed_cost_person_monthly f join person p on p.id=f.person_id`)).map(r => [r.n, Number(r.monthly_share)]));
-gleich("Fixkosten je Person", fkp, { Simon: 1215.83, Eliana: 1200 });
+gleich("Fixkosten je Person", fkp, { Noah: 1215.83, Lea: 1200 });
 await q(`insert into contract (household_id,name,counterparty,renewal_date,renewal_period_months,auto_renews,cancellation_notice_days,notice_to_month_end)
          values ($1,'Internet','Sunrise','2026-03-01',12,true,60,false),($1,'Grundversicherung','Krankenkasse','2027-01-01',12,true,31,true)`, [H]);
 const vd = await q(`select name, next_renewal::text r, cancellation_deadline::text d, remind_on::text e, status from contract_deadlines('2026-10-14') order by name`);
@@ -195,7 +195,7 @@ gleich("Verträge", vd.map(r => [r.name, r.r, r.d, r.e, r.status]),
   [["Grundversicherung", "2027-01-01", "2026-11-30", "2026-10-31", "ok"], ["Internet", "2027-03-01", "2026-12-31", "2026-12-01", "ok"]]);
 const fund = id();
 await q(`insert into sinking_fund (id,household_id,name,holding_account_id,cost_account_id,category_id,target_amount,target_date,monthly_contribution,start_date)
-         values ($1,$2,'Zahnarzt Simon',$3,$4,$5,1200,'2027-03-31',150,'2026-07-01')`, [fund, H, SS, SP, cat.Zahnarzt]);
+         values ($1,$2,'Zahnarzt Noah',$3,$4,$5,1200,'2027-03-31',150,'2026-07-01')`, [fund, H, SS, SP, cat.Zahnarzt]);
 for (const m of ["2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01", "2026-10-01"]) await q(`select post_fund_contributions($1)`, [m]);
 const sf = await one(`select * from sinking_fund_status('2026-10-14')`);
 gleich("Sinking Fund", [Number(sf.contributed), Number(sf.spent), Number(sf.balance), sf.months_left, Number(sf.required_monthly), sf.on_track, Number(sf.progress_pct)],
@@ -214,19 +214,19 @@ await beleg({ datum: "2026-11-05", laden: migros, total: 120, zahlungen: [["debi
 await beleg({ datum: "2026-11-07", laden: velo, total: 59.90, topf: SF, zahlungen: [["debit_card", 59.90, SF]], zeilen: [{ text: "Velohelm", reg: 59.90, cat: "Hobby" }] });
 await beleg({ datum: "2026-11-08", laden: coop, total: 40, zahlungen: [["debit_card", 40, SP]], zeilen: [{ text: "Einkauf (private Karte erwischt)", reg: 40, cat: "Lebensmittel" }] });
 const W = await beleg({ datum: "2026-11-10", laden: coop, total: 30, topf: KIND, zahlungen: [["debit_card", 30, LEBEN]], zeilen: [{ text: "WINDELN GR. 3", reg: 30, cat: "Kinderbedarf" }] });
-gleich("Kind: Eltern tragen 50/50", await anteil(W.ids[0]), { Simon: [15, 15], Eliana: [15, 15] });
-gleich("Saldo Phase 2 (Einzahlung 2000 vs. 1800, private Karte 40)", await saldo(), { Eliana: -293.37, Simon: 293.37 });
-const kst = Object.fromEntries((await q(`select name, balance from v_account_balance where name in ('Gemeinsam Leben','Simon Freizeit','Simon Sparen')`)).map(r => [r.name, Number(r.balance)]));
-gleich("Kontostände", kst, { "Gemeinsam Leben": 3650, "Simon Freizeit": 240.10, "Simon Sparen": 500 });
+gleich("Kind: Eltern tragen 50/50", await anteil(W.ids[0]), { Noah: [15, 15], Lea: [15, 15] });
+gleich("Saldo Phase 2 (Einzahlung 2000 vs. 1800, private Karte 40)", await saldo(), { Lea: -293.37, Noah: 293.37 });
+const kst = Object.fromEntries((await q(`select name, balance from v_account_balance where name in ('Gemeinsam Leben','Noah Freizeit','Noah Sparen')`)).map(r => [r.name, Number(r.balance)]));
+gleich("Kontostände", kst, { "Gemeinsam Leben": 3650, "Noah Freizeit": 240.10, "Noah Sparen": 500 });
 const fl = await one(`select money_in, money_out from v_account_flow_month where account_id=$1 and month='2026-11-01'`, [LEBEN]);
 gleich("Geldfluss Leben November", [Number(fl.money_in), Number(fl.money_out)], [3800, 150]);
 const bLebenTopf = id(), bSF = id(), bKind = id();
 await q(`insert into variable_budget (id,household_id,name,scope,account_id,category_id,monthly_amount,valid_from) values ($1,$2,'Leben: Lebensmittel','account',$3,$4,800,'2026-11-01')`, [bLebenTopf, H, LEBEN, cat.Lebensmittel]);
-await q(`insert into variable_budget (id,household_id,name,scope,account_id,monthly_amount,valid_from) values ($1,$2,'Simon Freizeit','account',$3,300,'2026-11-01'),($4,$2,'Kind 1','account',$5,200,'2026-11-01')`, [bSF, H, SF, bKind, KIND]);
+await q(`insert into variable_budget (id,household_id,name,scope,account_id,monthly_amount,valid_from) values ($1,$2,'Noah Freizeit','account',$3,300,'2026-11-01'),($4,$2,'Kind 1','account',$5,200,'2026-11-01')`, [bSF, H, SF, bKind, KIND]);
 const nov = async (b) => Number((await one(`select spent from budget_months($1,'2026-11-30') where month='2026-11-01'`, [b])).spent);
 gleich("Topf-Budgets November", [await nov(bLebenTopf), await nov(bSF), await nov(bKind)], [160, 59.90, 30]);
 const a5 = await one(`select * from analysis_50_30_20($1,'2026-11-01')`, [S]);
-gleich("50/30/20 Simon November", [a5.income, a5.needs, a5.wants, a5.saved_to_accounts, a5.unallocated].map(Number), [6500, 95, 59.90, 500, 5845.10]);
+gleich("50/30/20 Noah November", [a5.income, a5.needs, a5.wants, a5.saved_to_accounts, a5.unallocated].map(Number), [6500, 95, 59.90, 500, 5845.10]);
 
 // Topf mit falschen Anteilen wird abgewiesen
 const kaputt = await konto("Falsch", "zweck", [[S, 0.6], [E, 0.6]]);

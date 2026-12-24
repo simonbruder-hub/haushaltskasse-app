@@ -21,21 +21,21 @@ async function kauf(datum: string, betrag: number, kategorie: string, topf: stri
 
 beforeAll(async () => {
   d = await handy();
-  await d.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [H]);
-  simon = await id(`select id from person where household_id = $1 and display_name = 'Simon'`, [H]);
-  eliana = await id(`select id from person where household_id = $1 and display_name = 'Eliana'`, [H]);
+  await d.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H]);
+  simon = await id(`select id from person where household_id = $1 and display_name = 'Noah'`, [H]);
+  eliana = await id(`select id from person where household_id = $1 and display_name = 'Lea'`, [H]);
   leben = await id(`select id from account where household_id = $1 and name = 'Gemeinsam Leben'`, [H]);
-  simonPrivat = await id(`select id from account where household_id = $1 and name = 'Simon Privat'`, [H]);
-  simonSparen = await id(`select id from account where household_id = $1 and name = 'Simon Sparen'`, [H]);
+  simonPrivat = await id(`select id from account where household_id = $1 and name = 'Noah Privat'`, [H]);
+  simonSparen = await id(`select id from account where household_id = $1 and name = 'Noah Sparen'`, [H]);
   lebensmittel = await id(`select id from category where household_id = $1 and name = 'Lebensmittel'`, [H]);
   zahnarzt = await id(`select id from category where household_id = $1 and name = 'Arzt und Zahnarzt'`, [H]);
 });
 
 describe("Variable Budgets: Safe-to-Spend", () => {
-  test("«Lebensmittel Simon»: Übertrag aus dem September, Tagesbudget, Tempo", async () => {
+  test("«Lebensmittel Noah»: Übertrag aus dem September, Tagesbudget, Tempo", async () => {
     await d.query(`insert into variable_budget (household_id, name, scope, person_id, category_id, monthly_amount, rollover_mode, valid_from)
-                   values ($1, 'Lebensmittel Simon', 'person', $2, $3, 300, 'surplus_only', '2026-09-01')`, [H, simon, lebensmittel]);
-    await kauf("2026-09-10", 100, lebensmittel, leben);   // Simons Hälfte 50.00 → Übertrag 250.00
+                   values ($1, 'Lebensmittel Noah', 'person', $2, $3, 300, 'surplus_only', '2026-09-01')`, [H, simon, lebensmittel]);
+    await kauf("2026-09-10", 100, lebensmittel, leben);   // Noahs Hälfte 50.00 → Übertrag 250.00
     await kauf("2026-10-05", 40, lebensmittel, leben);    // 20.00
     await kauf("2026-10-15", 10, lebensmittel, leben);    // heute: 5.00
     const s = await eins<Record<string, string | number>>(`select available::text, spent_before_today::text, spent_today::text, month_spent::text, remaining_days,
@@ -45,14 +45,14 @@ describe("Variable Budgets: Safe-to-Spend", () => {
       safe_per_day: "31.15", left_today: "26.15", burn_rate_per_day: "1.67", projected_month_spend: "51.77", pace: "on_track" });
   });
 
-  test("Eliana sieht nur ihre Hälfte; ein Budget in der Zukunft oder abgelaufen zählt nicht", async () => {
+  test("Lea sieht nur ihre Hälfte; ein Budget in der Zukunft oder abgelaufen zählt nicht", async () => {
     await d.query(`insert into variable_budget (household_id, name, scope, person_id, category_id, monthly_amount, valid_from)
-                   values ($1, 'Lebensmittel Eliana', 'person', $2, $3, 100, '2026-10-01'), ($1, 'Später', 'person', $2, $3, 50, '2026-11-01'),
+                   values ($1, 'Lebensmittel Lea', 'person', $2, $3, 100, '2026-10-01'), ($1, 'Später', 'person', $2, $3, 50, '2026-11-01'),
                           ($1, 'Vorbei', 'person', $2, $3, 50, '2026-01-01')`, [H, eliana, lebensmittel]);
     await d.query(`update variable_budget set valid_to = '2026-08-31' where name = 'Vorbei'`);
     const r = (await d.query<{ name: string; available: string; month_spent: string }>(
       `select b.name, s.available::text, s.month_spent::text from budget_status($1, '2026-10-15') s join variable_budget b on b.id = s.budget_id order by b.name`, [H])).rows;
-    expect(r).toEqual([{ name: "Lebensmittel Eliana", available: "100.00", month_spent: "25.00" }, { name: "Lebensmittel Simon", available: "550.00", month_spent: "25.00" }]);
+    expect(r).toEqual([{ name: "Lebensmittel Lea", available: "100.00", month_spent: "25.00" }, { name: "Lebensmittel Noah", available: "550.00", month_spent: "25.00" }]);
   });
 
   test("Topf-Budget: alle Kosten des Topfs, Hälfte und Hälfte zusammen", async () => {
@@ -63,9 +63,9 @@ describe("Variable Budgets: Safe-to-Spend", () => {
 });
 
 describe("Sparziele (Sinking Funds)", () => {
-  test("«Zahnarzt Simon»: Stand 320, nötige Rate 146.70, auf Kurs, 26.7 %", async () => {
+  test("«Zahnarzt Noah»: Stand 320, nötige Rate 146.70, auf Kurs, 26.7 %", async () => {
     await d.query(`insert into sinking_fund (household_id, name, holding_account_id, cost_account_id, category_id, target_amount, target_date, monthly_contribution, start_date)
-                   values ($1, 'Zahnarzt Simon', $2, $3, $4, 1200, '2027-03-31', 150, '2026-07-01')`, [H, simonSparen, simonPrivat, zahnarzt]);
+                   values ($1, 'Zahnarzt Noah', $2, $3, $4, 1200, '2027-03-31', 150, '2026-07-01')`, [H, simonSparen, simonPrivat, zahnarzt]);
     expect(await eins<{ n: number }>(`select fonds_raten_buchen('2026-10-14') as n`)).toEqual({ n: 4 });   // Juli bis Oktober
     expect(await eins<{ n: number }>(`select fonds_raten_buchen('2026-10-14') as n`)).toEqual({ n: 0 });   // zweites Mal nichts
     await belegSpeichern(d, { household: H, art: "purchase", datum: "2026-09-20", laden: null, bezeichnung: "Dentalhygiene", total: 280, topf: simonPrivat, kaeufer: simon, kategorie: zahnarzt,
@@ -77,15 +77,15 @@ describe("Sparziele (Sinking Funds)", () => {
 
   test("Ausgaben dieser Kategorie belasten den Fonds, nicht das Budget", async () => {
     await d.query(`insert into variable_budget (household_id, name, scope, person_id, category_id, monthly_amount, valid_from)
-                   values ($1, 'Arzt Simon', 'person', $2, $3, 300, '2026-09-01')`, [H, simon, zahnarzt]);
-    const r = await eins<{ month_spent: string }>(`select round(s.month_spent, 2)::text as month_spent from budget_status($1, '2026-10-14') s join variable_budget b on b.id = s.budget_id where b.name = 'Arzt Simon'`, [H]);
+                   values ($1, 'Arzt Noah', 'person', $2, $3, 300, '2026-09-01')`, [H, simon, zahnarzt]);
+    const r = await eins<{ month_spent: string }>(`select round(s.month_spent, 2)::text as month_spent from budget_status($1, '2026-10-14') s join variable_budget b on b.id = s.budget_id where b.name = 'Arzt Noah'`, [H]);
     expect(r.month_spent).toBe("0.00");
   });
 });
 
 describe("Daueraufträge: buchen sich selbst, nur Fälliges, nie doppelt", () => {
   let so = "";
-  test("Simon → Simon Sparen 500 am 25., ab 15. August", async () => {
+  test("Noah → Noah Sparen 500 am 25., ab 15. August", async () => {
     so = await id(`insert into standing_order (household_id, from_account_id, to_account_id, amount, day_of_month, kind, valid_from)
                    values ($1, $2, $3, 500, 25, 'saving', '2026-08-15') returning id`, [H, simonPrivat, simonSparen]);
     expect(await eins<{ n: number }>(`select dauerauftraege_buchen('2026-10-20') as n`)).toEqual({ n: 2 });   // 25.8. und 25.9.; der 25.10. ist noch nicht dran
@@ -115,13 +115,13 @@ describe("Daueraufträge: buchen sich selbst, nur Fälliges, nie doppelt", () =>
 });
 
 describe("Fixkosten und Verträge (Blueprint §2.6)", () => {
-  test("Miete 2400 im Topf Gemeinsam: je 1200; Halbtax 190/Jahr bei Simon: 15.83", async () => {
+  test("Miete 2400 im Topf Gemeinsam: je 1200; Halbtax 190/Jahr bei Noah: 15.83", async () => {
     const wohnen = await id(`select id from life_area where household_id = $1 and name = 'Wohnen'`, [H]);
     await d.query(`insert into fixed_cost (household_id, name, life_area_id, cost_account_id, pay_from_account_id, amount, frequency, next_due_date)
                    values ($1, 'Miete', $2, $3, $4, 2400, 'monthly', '2026-11-01'), ($1, 'Halbtax', $2, $4, $4, 190, 'annual', '2027-01-15')`, [H, wohnen, leben, simonPrivat]);
     const r = (await d.query<{ person: string; monthly_share: string }>(
       `select p.display_name as person, f.monthly_share::text from v_fixed_cost_person_monthly f join person p on p.id = f.person_id where f.household_id = $1 order by 1`, [H])).rows;
-    expect(r).toEqual([{ person: "Eliana", monthly_share: "1200.00" }, { person: "Simon", monthly_share: "1215.83" }]);
+    expect(r).toEqual([{ person: "Lea", monthly_share: "1200.00" }, { person: "Noah", monthly_share: "1215.83" }]);
   });
 
   test.each([
@@ -153,7 +153,7 @@ describe("50/30/20 pro Person", () => {
   test("Einkommen, Bedarf, gespart (Dauerauftrag auf eigenes Sparkonto), nicht verplant", async () => {
     await d.query(`insert into person_income (household_id, person_id, net_monthly, valid_from) values ($1, $2, 6500, '2026-01-01')`, [H, simon]);
     const a = await eins<Record<string, string>>(`select income::text, needs::text, round(wants, 2)::text as wants, saved_to_accounts::text, unallocated::text, needs_pct::text from analysis_50_30_20($1, '2026-10-01')`, [simon]);
-    // Oktober: Lebensmittel 20 + 5 (Simons Hälfte) = 25 Bedarf · 500 aufs Sparkonto (25.10.) · Rest 6500 − 25 − 500
+    // Oktober: Lebensmittel 20 + 5 (Noahs Hälfte) = 25 Bedarf · 500 aufs Sparkonto (25.10.) · Rest 6500 − 25 − 500
     expect(a).toEqual({ income: "6500.00", needs: "25.00", wants: "0.00", saved_to_accounts: "500.00", unallocated: "5975.00", needs_pct: "0.4" });
   });
 });
@@ -170,9 +170,9 @@ describe("Abgleich: zwei Handys buchen dasselbe, nichts verdoppelt sich", () => 
     const b = await handy();
     const syncB = new SyncEngine(b, new PGliteRemote(srv, ELIANA));
     expect((await syncB.sync()).error).toBeUndefined();
-    expect((await a.sync()).error).toBeUndefined();   // Simon holt Elianas Mitgliedschaft ab
+    expect((await a.sync()).error).toBeUndefined();   // Noah holt Leas Mitgliedschaft ab
     expect(await abbild(b, H)).toEqual(await abbild(d, H));
-    // Beide Handys buchen den November; der Dauerauftrag auf Simon Sparen ist beendet, der Lohn läuft weiter
+    // Beide Handys buchen den November; der Dauerauftrag auf Noah Sparen ist beendet, der Lohn läuft weiter
     for (const db of [d, b]) await db.query(`select dauerauftraege_buchen('2026-11-26'), fonds_raten_buchen('2026-11-26')`);
     expect((await a.sync()).error).toBeUndefined();
     expect((await syncB.sync()).error).toBeUndefined();
