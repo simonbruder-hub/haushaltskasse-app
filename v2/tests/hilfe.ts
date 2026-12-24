@@ -20,12 +20,12 @@ export async function einrichten(page: Page, url = "./") {
   await expect(page.getByRole("heading", { name: "Hallo Noah" })).toBeVisible({ timeout: 30_000 });
 }
 
-/** Sammelt Fehler der Seite; «ErrnoError» meldet PGlite einmalig, wenn der Datenordner beim ersten Start noch fehlt */
+/** Sammelt Fehler der Seite */
 export function fehlerSammeln(page: Page) {
   const fehler: string[] = [];
   page.on("pageerror", (e) => fehler.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") fehler.push(m.text()); });
-  return () => fehler.filter((f) => !/favicon|Failed to load resource|ErrnoError/.test(f));
+  return () => fehler.filter((f) => !/favicon|Failed to load resource/.test(f));
 }
 
 export const erfassen = async (page: Page) => {

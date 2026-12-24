@@ -17,20 +17,28 @@ export function openDb(): Promise<LiveDb> {
 }
 export const db = async (): Promise<Db> => (await openDb()) as unknown as Db;
 
-/** Wartet, bis alle Änderungen dauerhaft im Browser-Speicher liegen (siehe worker.ts). Nach jeder Benutzeraktion. */
+/** Wartet, bis alle Änderungen dauerhaft im Browser-Speicher liegen (siehe worker.ts). Nach jeder Benutzeraktion. Geht es
+ *  nicht, sagt der Fehler warum: Die Änderung ist dann erst in der offenen App und wird beim nächsten Mal mitgeschrieben. */
 export async function sichern(): Promise<void> {
   await openDb();
   const w = dbWorker;
   if (!w) return;
   const id = Math.random().toString(36).slice(2);
-  await new Promise<void>((fertig) => {
-    const ende = () => { w.removeEventListener("message", on); clearTimeout(t); fertig(); };
-    const on = (e: MessageEvent) => { if (e.data?.type === "haushalt-gesichert" && e.data.id === id) ende(); };
-    const t = setTimeout(ende, 10_000);   // nie hängen bleiben
+  await new Promise<void>((fertig, gescheitert) => {
+    const ende = (fehler?: string) => {
+      w.removeEventListener("message", on); clearTimeout(t);
+      if (fehler) gescheitert(new Error(fehler)); else fertig();
+    };
+    const on = (e: MessageEvent) => { if (e.data?.type === "haushalt-gesichert" && e.data.id === id) ende(e.data.fehler && speicherFehler(e.data.fehler)); };
+    const t = setTimeout(() => ende("Das Speichern dauert länger als sonst. Bitte die App noch offen lassen."), 30_000);
     w.addEventListener("message", on);
     w.postMessage({ type: "haushalt-sichern", id });
   });
 }
+
+const speicherFehler = (m: string) => /quota/i.test(m)
+  ? "Noch nicht gespeichert: Auf dem Gerät ist kein Platz mehr. Bitte die App offen lassen, Platz schaffen und nochmals versuchen."
+  : `Noch nicht gespeichert. Bitte die App offen lassen und nochmals versuchen. (${m.slice(0, 60)})`;
 
 // ---------- Datenstand ----------
 // Jede lokale Änderung an einer synchronisierten Tabelle schreibt in _outbox (mit neuer seq); nach jedem Abgleich ruft

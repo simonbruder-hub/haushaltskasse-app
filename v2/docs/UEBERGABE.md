@@ -21,7 +21,7 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 | Datenbank | `db/schema.sql` (M1, nie ändern), `db/m2.sql` … `db/m6.sql` (gemeinsam), `db/client*.sql` (nur Browser), `db/server*.sql` (nur Supabase), `src/db/migrations.ts` |
 | Supabase | `supabase/migrations/*.sql`, erzeugt mit `npm run migration` aus `scripts/migration.mjs` |
 | Abgleich | `src/sync/engine.ts`, `src/sync/remote-supabase.ts`, `src/lib/sync.ts` |
-| Abfragen und Speichern | `src/db/client.ts` (`useQuery`, `useLiveQuery`, `sichern`), `src/db/worker.ts` |
+| Abfragen und Speichern | `src/db/client.ts` (`useQuery`, `useLiveQuery`, `sichern`), `src/db/worker.ts`, `src/db/speicher.ts` |
 | Belege und Ausgleich | `src/lib/belege.ts`, `src/lib/belegliste.ts`, `src/lib/auswahl.ts`, `src/lib/aufteilung.ts` (Vorschau «Wer trägt was», rechnet wie `recompute_allocations()`) |
 | Scanner | `src/scan/` (`ki.ts`, `schema.ts`, `pruefen.ts`, `entwurf.ts`, `ocr.ts`, `bild.ts`, `dateien.ts`, `einstellung.ts`), Prompt und Schema in `docs/scanner/` |
 | Dokumentscanner | `src/scan/dokument/` (`bild.js` aus der alten App, `kanten.worker.ts`, `Kamera.tsx`, `Zuschneiden.tsx`, `seite.ts`) |
@@ -77,9 +77,11 @@ Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build
 - **Live-Abfragen von PGlite sind langsam,** etwa 0,2 s pro Abfrage, nacheinander ausgeführt. Seiten verwenden `useQuery`, das bei jeder Änderung über ein gemeinsames Signal neu lädt. `useLiveQuery` nur für `_sync_state` und `_outbox` verwenden.
 - **Speichern:**
   - `relaxedDurability` hält die Abfragen schnell.
+  - `Speicher` (`src/db/speicher.ts`) schreibt nie doppelt und versucht es nochmals, wenn Postgres dabei eine Datei wegräumt (`ErrnoError`). Protokolldateien von 1 statt 16 MB: Ein Häkchen kostet 1 MB und wenige Millisekunden, vorher zweimal 16 MB. Datenbanken von vor dem 24.12.2026 behalten 16 MB, bis man auf dem Gerät neu beginnt.
+  - Geht das Schreiben nicht (Speicher voll), lehnt `sichern()` mit verständlichem Text ab, und `useAktion` zeigt ihn statt «Gespeichert». Die Änderung wird beim nächsten Mal mitgeschrieben.
   - Nach jeder Benutzeraktion wartet `sichern()`, bis IndexedDB geschrieben ist (`useAktion` macht das). Erst dann erscheint die Bestätigung (Toast).
   - Tests müssen vor einem Neuladen auf den Toast warten.
-  - `syncToFs()` nie überschreiben: PGliteWorker ruft es nach jeder Abfrage auf.
+  - `syncToFs()` der Datenbank nie überschreiben: PGliteWorker ruft es nach jeder Abfrage auf. `Speicher` überschreibt nur das Schreiben der Dateien.
 - **Service Worker:**
   - `sw.js` wird in `vite.config.ts` als Text erzeugt. Darin keine Regex-Literale mit Backslash verwenden.
   - Der Build prüft die Syntax. Ein kaputter Service Worker hätte die alte Version für immer installiert gelassen.
