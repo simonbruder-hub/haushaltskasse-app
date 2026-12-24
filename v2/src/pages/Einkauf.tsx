@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { db, useQuery } from "../db/client";
-import { abhaken, EINTRAG_LAENGE, eintragen, entfernen, erledigteEntfernen, LISTE_SQL, umbenennen, ZEILEN_HOECHSTENS, zeilen, type Eintrag } from "../lib/einkauf";
+import { abhaken, EINTRAG_LAENGE, eintragen, entfernen, erledigteEntfernen, LISTE_SQL, umbenennen, ZEILEN_HOECHSTENS, zeilen, ZETTEL, zettelLesen, type Eintrag } from "../lib/einkauf";
 import { heute } from "../lib/format";
 import { useHaushalt } from "../lib/haushalt";
 import { listeAbgleichen, useSync } from "../lib/sync";
@@ -19,6 +19,7 @@ export function Einkauf() {
   const eintraege = useQuery<Eintrag>(LISTE_SQL, [household]);
   const laeden = useLaeden(!!eintraege?.some((e) => e.produkt && !e.erledigt));
   const { platz, istAn, tippen } = useAbhaken(eintraege);
+  const { zettel, uebernehmen, weg } = useZettel();
   const [bearbeitet, setBearbeitet] = useState<Eintrag | null>(null);
   const seite = useRef<HTMLDivElement>(null);
   useGleiten(seite);
@@ -40,7 +41,19 @@ export function Einkauf() {
     <Seite titel="Einkaufsliste" text={text}>
       <div ref={seite} className="spalten">
         <div className="spalte">
-          <Neu />
+          {zettel && (
+            <section className="card p-6 grid gap-4" aria-label="Zettel aus einer anderen App">
+              <div className="grid gap-1">
+                <h2 className="text-name">{zettel.von === "Kochbuch" ? "Aus dem Kochbuch" : `Von ${zettel.von || "einer anderen App"}`}</h2>
+                <p className="text-fein text-ink2">{zettel.zeilen.slice(0, 4).join(", ")}{zettel.zeilen.length > 4 && ` und ${zettel.zeilen.length - 4} mehr`}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button type="button" className="btn btn-primary" onClick={uebernehmen}><Icon name="plus" />{zettel.zeilen.length === 1 ? "1 Eintrag" : `${zettel.zeilen.length} Einträge`} übernehmen</button>
+                <button type="button" className="textlink" onClick={weg}>Verwerfen</button>
+              </div>
+            </section>
+          )}
+          <Neu ruhig={!!zettel} />
           {offen.length ? (
             <div className="grid gap-2 justify-items-start">
               <ul className="list w-full" aria-label="Offen">{offen.map((e) => <Zeile key={e.id} {...zeile(e)} laden={laeden.get(e.produkt ?? "")} onAendern={() => setBearbeitet(e)} />)}</ul>
@@ -49,7 +62,7 @@ export function Einkauf() {
           ) : erledigt.length ? (
             <Leer icon="haken" titel="Alles im Wagen" text="Nach der Kasse gleich den Beleg erfassen, dann stimmt auch der Ausgleich."><a href="#/scan" className="btn"><Icon name="kamera" />Beleg scannen</a></Leer>
           ) : (
-            <Leer icon="einkauf" titel="Nichts auf der Liste" text="Tipp oben ein, was fehlt. Einen kopierten Einkaufszettel, zum Beispiel aus dem Kochbuch, kannst du als Ganzes einfügen." />
+            <Leer icon="einkauf" titel="Nichts auf der Liste" text="Tipp oben ein, was fehlt. Einen kopierten Einkaufszettel kannst du als Ganzes einfügen." />
           )}
         </div>
         {erledigt.length > 0 && (
@@ -66,7 +79,7 @@ export function Einkauf() {
 }
 
 /** Was fehlt? Enter setzt es auf die Liste, der Fokus bleibt für das Nächste; mehrere eingefügte Zeilen werden mehrere Einträge */
-function Neu() {
+function Neu({ ruhig }: { ruhig?: boolean }) {
   const { household } = useHaushalt();
   const hinzu = useHinzufuegen();
   const [text, setText] = useState("");
@@ -92,7 +105,7 @@ function Neu() {
         onChange={(e) => setText(e.target.value)} onPaste={einfuegen} />
       <datalist id="einkauf-produkte">{produkte.map((p) => <option key={p.name} value={p.name} />)}</datalist>
       {/* Der Fokus bleibt im Feld, sonst klappt am Handy die Tastatur zu */}
-      <button className="btn btn-primary" aria-label="Auf die Liste" title="Auf die Liste" onPointerDown={(e) => e.preventDefault()}><Icon name="plus" /></button>
+      <button className={`btn ${ruhig ? "" : "btn-primary"}`} aria-label="Auf die Liste" title="Auf die Liste" onPointerDown={(e) => e.preventDefault()}><Icon name="plus" /></button>
     </form>
   );
 }
@@ -166,6 +179,22 @@ export function EinkaufKarte() {
       </ul>
     </Abschnitt>
   );
+}
+
+/** Der Zettel, den das Kochbuch hier abgelegt hat. Er bleibt liegen, bis man ihn übernimmt oder verwirft. */
+function useZettel() {
+  const hinzu = useHinzufuegen();
+  const lesen = () => { try { return zettelLesen(localStorage.getItem(ZETTEL)); } catch { return null; } };
+  const [zettel, setZettel] = useState(lesen);
+  useEffect(() => {
+    const neu = () => setZettel(lesen());
+    addEventListener("storage", neu);
+    document.addEventListener("visibilitychange", neu);
+    return () => { removeEventListener("storage", neu); document.removeEventListener("visibilitychange", neu); };
+  }, []);
+  const weg = () => { try { localStorage.removeItem(ZETTEL); } catch { /* egal */ } setZettel(null); };
+  const uebernehmen = async () => { if (zettel && await hinzu(zettel.zeilen)) weg(); };
+  return { zettel, uebernehmen, weg };
 }
 
 /** Einträge auf die Liste setzen und sagen, was geschah; «leise», wenn die neue Zeile gleich zu sehen ist */

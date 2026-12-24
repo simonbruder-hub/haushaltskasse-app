@@ -23,6 +23,19 @@ export function zeilen(text: string): string[] {
     .map((z) => z.replace(ZEICHEN, "").replace(ZEICHEN, "").replace(/\s+/g, " ").trim().slice(0, EINTRAG_LAENGE)).filter(Boolean);
 }
 
+/** Zettel aus einer anderen App von ViaTempo, zurzeit dem Kochbuch: Beide liegen unter derselben Adresse. Das Kochbuch legt
+ *  { v: 1, von: "Kochbuch", zeit, zeilen: [...] } in den localStorage und öffnet diese Liste; hier wird übernommen und geleert. */
+export const ZETTEL = "viatempo.einkauf";
+export interface Zettel { von: string; zeilen: string[] }
+export function zettelLesen(roh: string | null): Zettel | null {
+  try {
+    const z = JSON.parse(roh ?? "null") as { v?: unknown; von?: unknown; zeilen?: unknown } | null;
+    if (z?.v !== 1 || !Array.isArray(z.zeilen)) return null;
+    const namen = z.zeilen.filter((x) => typeof x === "string").map((x: string) => x.replace(/\s+/g, " ").trim().slice(0, EINTRAG_LAENGE)).filter(Boolean);
+    return namen.length ? { von: typeof z.von === "string" ? z.von.slice(0, 40) : "", zeilen: namen.slice(0, ZEILEN_HOECHSTENS) } : null;
+  } catch { return null; }
+}
+
 const schluessel = (name: string) => name.trim().toLocaleLowerCase("de-CH");
 const PRODUKT = `(select p.id from master_product p where p.household_id = $1::uuid and p.deleted_at is null and lower(p.name) = lower($3::text) limit 1)`;
 

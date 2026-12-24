@@ -97,6 +97,7 @@ Alles unter **Mehr → Budget und Planung** (Reiter):
 ## Einkaufsliste (M6)
 
 - **Eintippen:** Enter setzt den Eintrag auf die Liste, das Feld ist gleich bereit für den nächsten. Kopierter Text wird pro Zeile ein Eintrag, auch der Einkaufszettel aus dem Kochbuch. Nichts steht doppelt darauf.
+- **Aus dem Kochbuch:** Legt das Kochbuch einen Zettel ab (`localStorage`, Schlüssel `viatempo.einkauf`, Format bei `zettelLesen` in `src/lib/einkauf.ts`), bietet ihn die Liste zum Übernehmen oder Verwerfen an. Das Kochbuch schickt ihn, sobald Auftrag 45 im gemeinsamen Repo umgesetzt ist.
 - **Abhaken:** Die ganze Zeile ist der Knopf. Sie bleibt kurz an ihrem Platz und wandert dann in den Wagen; nochmals antippen holt sie zurück.
 - **Für beide:** Mit eingerichtetem Abgleich haben beide Handys dieselbe Liste. Solange sie offen ist, schaut die App alle 20 Sekunden nach. Ohne Abgleich lässt sie sich als Text teilen und beim anderen einfügen.
 - **Bekannte Produkte:** «Auf die Einkaufsliste» beim Produkt und beim Preis prüfen; die Liste zeigt den günstigsten Laden, sobald Preise aus zwei Läden da sind.

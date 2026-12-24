@@ -51,6 +51,11 @@ for (const [name, schema, breite, hoehe] of [["hell am schmalen Handy", "light",
     const dialog = page.getByRole("dialog"), feld = page.getByLabel("Was fehlt?");
     await page.goto("./#/einkauf");
     alle.push(...await maengel(page, "leere Einkaufsliste"));
+    await page.evaluate(() => localStorage.setItem("viatempo.einkauf", JSON.stringify({ v: 1, von: "Kochbuch", zeit: "", zeilen: ["Champignons (400 g)", "Salz", "Lasagneblätter (250 g)", "Milch (5 dl)", "Butter (50 g)"] })));
+    await page.goto("./#/");
+    await page.goto("./#/einkauf");
+    alle.push(...await maengel(page, "Zettel aus dem Kochbuch"));
+    await page.getByRole("button", { name: "Verwerfen" }).click();
     for (const was of ["Brot", "Butter für die Spitzbuben, falls die Aktion noch läuft, sonst Margarine"]) { await feld.fill(was); await feld.press("Enter"); await expect(page.getByRole("checkbox", { name: was })).toBeVisible(); }
     await page.getByRole("button", { name: "Brot ändern" }).click();
     alle.push(...await maengel(page, "Eintrag ändern"));
