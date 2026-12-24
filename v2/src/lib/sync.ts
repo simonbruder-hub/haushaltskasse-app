@@ -94,7 +94,7 @@ export async function codePruefen(email: string, code: string) {
 }
 
 /**
- * Vor jedem Abgleich: Ist dieser Login Mitglied des Haushalts auf diesem Handy?
+ * Vor jedem Abgleich: Ist dieser Login Mitglied des Haushalts auf diesem Gerät?
  * - schon lokal eingetragen → nichts zu tun
  * - auf dem Server schon Mitglied (z. B. nach einem Beitritt) → kommt mit dem Abgleich
  * - noch nirgends Mitglied → als Eigentümer eintragen (der Haushalt wird gleich hochgeladen)
@@ -113,7 +113,7 @@ async function mitgliedschaftSichern() {
   const { data: mitglied, error } = await c.from("household_member").select("household_id").eq("user_id", uid);
   if (error) throw new Error(error.message);
   if ((mitglied ?? []).some((m) => m.household_id === household)) return;
-  if ((mitglied ?? []).length) throw new Error("Dieser Login gehört schon zu einem anderen Haushalt. Auf diesem Handy neu beginnen und «Einem Haushalt beitreten» wählen.");
+  if ((mitglied ?? []).length) throw new Error("Dieser Login gehört schon zu einem anderen Haushalt. Auf diesem Gerät neu beginnen und «Einem Haushalt beitreten» wählen.");
   await d.query(`insert into household_member (household_id, user_id, role, person_id) values ($1, $2, 'owner', $3)
                  on conflict (household_id, user_id) do nothing`, [household, uid, await state("person_id")]);
 }
@@ -124,7 +124,7 @@ export async function haushaltVerbinden() {
   if (!(await abgleichNeu())) throw new Error(zustand.fehler || "Abgleich fehlgeschlagen");
 }
 
-/** Wer benutzt dieses Handy? Auch im eigenen Mitglieds-Eintrag vermerken (für das andere Handy sichtbar). */
+/** Wer benutzt dieses Gerät? Auch im eigenen Mitglieds-Eintrag vermerken (für das andere Gerät sichtbar). */
 export async function ichBin(personId: string) {
   await setState("person_id", personId);
   const uid = zustand.userId;
@@ -156,9 +156,10 @@ export async function einladen(household: string): Promise<string> {
   return data as string;
 }
 
+/** Nur dieses Gerät abmelden. Ohne «local» meldet Supabase alle Geräte ab, auch Taktwerk auf demselben Konto. */
 export async function abmelden() {
   const c = supabase();
-  if (c) await c.auth.signOut();
+  if (c) await c.auth.signOut({ scope: "local" });
   await syncPruefen();
 }
 

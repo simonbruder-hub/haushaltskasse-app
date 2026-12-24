@@ -1,7 +1,14 @@
 const chf = new Intl.NumberFormat("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const geld = (v: number | string | null | undefined) => (v == null || v === "" ? "–" : chf.format(Number(v)));
+/** Je nach Browser trennt de-CH die Tausender mit ’ oder mit einem geraden Hochkomma: hier überall ’, dazu ein echtes Minus */
+const schweiz = (s: string) => s.replace(/'/g, "’").replace(/^-/, "−");
+export const geld = (v: number | string | null | undefined) => {
+  if (v == null || v === "") return "offen";
+  const s = chf.format(Number(v));
+  return s === "-0.00" ? "0.00" : schweiz(s);
+};
+export const ganz = (v: number) => schweiz(Math.round(v).toLocaleString("de-CH"));
 export const datum = (v: string | Date | null | undefined) =>
-  v ? (typeof v === "string" ? lokal(v) : v).toLocaleDateString("de-CH", { day: "numeric", month: "long", year: "numeric" }) : "–";
+  v ? (typeof v === "string" ? lokal(v) : v).toLocaleDateString("de-CH", { day: "numeric", month: "long", year: "numeric" }) : "ohne Datum";
 export const isoDatum = (v: string | Date | null | undefined) => {
   if (!v) return "";
   const d = new Date(v);
@@ -33,7 +40,11 @@ export const monatName = (ym: string) => {
 };
 /** «2026-10-14» als lokales Datum (new Date("2026-10-14") wäre UTC-Mitternacht) */
 export const lokal = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, Number(v.slice(8, 10))) : new Date(v));
-export const kurzDatum = (v: string) => lokal(v).toLocaleDateString("de-CH", { weekday: "short", day: "numeric", month: "short" });
+/** «Mi., 14. Okt.», bei älteren Daten mit Jahr statt Wochentag */
+export const kurzDatum = (v: string) => {
+  const d = lokal(v), alt = Math.abs(Date.now() - d.getTime()) > 330 * 86_400_000;
+  return d.toLocaleDateString("de-CH", { day: "numeric", month: "short", ...(alt ? { year: "numeric" } : { weekday: "short" }) });
+};
 /** Erster Tag dieses und des nächsten Monats (für Monatsabfragen) */
 export function monatsGrenzen(tag = heute()) {
   const y = Number(tag.slice(0, 4)), m = Number(tag.slice(5, 7));

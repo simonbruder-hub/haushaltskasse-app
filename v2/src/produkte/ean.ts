@@ -7,7 +7,7 @@ export function gtinGueltig(code: string): boolean {
   return (10 - (summe % 10)) % 10 === pruef;
 }
 
-/** Ladeninterner Code (EAN-13 mit Präfix 20–29): Gewicht oder Preis im Code, kein Nachschlagen bei OpenFoodFacts */
+/** Ladeninterner Code (EAN-13 mit Präfix 20 bis 29): Gewicht oder Preis im Code, kein Nachschlagen bei OpenFoodFacts */
 export const istLadenCode = (code: string) => code.length === 13 && /^2\d/.test(code);
 
 /** UPC-A (12 Stellen) als EAN-13 schreiben, damit derselbe Artikel nur einmal vorkommt */

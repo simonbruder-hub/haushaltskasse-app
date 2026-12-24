@@ -3,8 +3,8 @@ import { packungAusOff, type Packung } from "./menge";
 
 /**
  * Produkt zur EAN bei OpenFoodFacts nachschlagen (Blueprint §3.2), für Drogerie und Haushalt auch bei
- * Open Beauty Facts und Open Products Facts. Antworten bleiben im Zwischenspeicher off_cache auf diesem Handy:
- * gefunden 30 Tage, nicht gefunden 7 Tage. Ladeninterne Codes (20–29) fragt die App gar nicht erst nach.
+ * Open Beauty Facts und Open Products Facts. Antworten bleiben im Zwischenspeicher off_cache auf diesem Gerät:
+ * gefunden 30 Tage, nicht gefunden 7 Tage. Ladeninterne Codes (20 bis 29) fragt die App gar nicht erst nach.
  */
 export interface OffProdukt {
   ean: string; quelle: "off" | "obf" | "opf";

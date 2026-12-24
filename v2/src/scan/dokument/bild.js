@@ -78,7 +78,7 @@ function ordnen(q) {
 function winkel(q) { return q.map((p, i) => { const a = q[(i + 3) % 4], b = q[(i + 1) % 4]; const v1 = { x: a.x - p.x, y: a.y - p.y }, v2 = { x: b.x - p.x, y: b.y - p.y }; return Math.acos(Math.max(-1, Math.min(1, (v1.x * v2.x + v1.y * v2.y) / (Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y) || 1)))) * 180 / Math.PI; }); }
 
 /* Kanten-Verfahren (wie Canny + Hough): Helligkeit glätten (Maserung des Tischs verschwindet), Sobel-Gradient,
-   Hough-Transformation getrennt nach Richtung des Helligkeitssprungs – linker Papierrand wird nach rechts heller,
+   Hough-Transformation getrennt nach Richtung des Helligkeitssprungs: linker Papierrand wird nach rechts heller,
    rechter Rand nach rechts dunkler. Jede Kandidatenlinie muss auf der Papierseite heller sein als daneben,
    sonst ist es nur eine Textspalte. Oben/unten genauso; fehlt eine Kante (Bon länger als das Bild), gilt der Bildrand. */
 function glaetten(src, W, H, r) {
@@ -190,7 +190,7 @@ function finden(quelle, max = 320) {
   const c = klein(quelle, max), W = c.width, H = c.height;
   return findenDaten(c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data, W, H);
 }
-// reine Rechnung auf RGBA-Daten – läuft auch im Hintergrund-Worker (Live-Kamera)
+// reine Rechnung auf RGBA-Daten, läuft auch im Hintergrund-Worker (Live-Kamera)
 function findenDaten(d, W, H) {
   const lum = new Float32Array(W * H); for (let i = 0, j = 0; i < d.length; i += 4, j++) lum[j] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
   // zwei Merkmale: Helligkeit (dunkler Tisch) und «Papierfarbe» = hell und neutral (Holz, Stein, Stoff sind meist wärmer)

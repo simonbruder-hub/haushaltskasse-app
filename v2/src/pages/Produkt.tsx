@@ -8,7 +8,7 @@ import type { Einheit } from "../lib/belege";
 import { VERGLEICH_TEXT } from "../produkte/menge";
 import { KategorieWahl } from "../ui/Auswahl";
 import { AlarmListe, PreisVergleich, Verbrauch } from "../ui/Preise";
-import { Feld, Leer, Seg, Seite, Sheet, useAktion } from "../ui/kit";
+import { Abschnitt, Feld, Leer, LoeschKnopf, LoeschSymbol, Seg, Seite, Sheet, Skelett, useAktion } from "../ui/kit";
 import { Icon } from "../ui/Icon";
 
 /** Ein Produkt: Preise pro Laden, Verlauf, Alarme, Verbrauch, Artikel; bearbeiten und zusammenführen */
@@ -21,8 +21,9 @@ interface ArtikelZeile { id: string; name: string; brand: string | null; ean: st
 export function Produkt({ id }: { id: string }) {
   const { household } = useHaushalt();
   const aktion = useAktion();
-  const p = useQuery<Produkt>(`select p.id, p.name, p.category_id, c.name as kategorie, p.comparison_unit::text, p.density_g_per_ml::text, p.deleted_at::text, p.merged_into
-      from master_product p left join category c on c.id = p.category_id where p.id = $1`, [id])?.[0];
+  const treffer = useQuery<Produkt>(`select p.id, p.name, p.category_id, c.name as kategorie, p.comparison_unit::text, p.density_g_per_ml::text, p.deleted_at::text, p.merged_into
+      from master_product p left join category c on c.id = p.category_id where p.id = $1`, [id]);
+  const p = treffer?.[0];
   const alarme = useQuery<Alarm>(`${ALARM_SQL} and master_product_id = $2 order by seen_at nulls first, observed_on desc limit 20`, [household, id]) ?? [];
   const verlauf = useQuery<Beobachtung>(
     `select o.id, o.observed_on::text, m.name as laden, o.source::text as quelle, o.unit_paid_price::text, o.unit_regular_price::text, o.is_promo,
@@ -39,70 +40,58 @@ export function Produkt({ id }: { id: string }) {
   const ziel = p?.merged_into;
   useEffect(() => { if (ziel) go(`preise/${ziel}`); }, [ziel]);   // zusammengeführt: zum neuen Produkt
 
-  if (p === undefined || ziel) return null;
-  if (!p) return <Seite titel="Produkt" zurueck="preise"><Leer icon="preis" titel="Produkt nicht gefunden" /></Seite>;
+  if (!treffer || ziel) return <Seite titel="Produkt" zurueck="preise"><Skelett zeilen={5} /></Seite>;
+  if (!p) return <Seite titel="Nicht gefunden" zurueck="preise"><Leer icon="preis" titel="Dieses Produkt gibt es nicht mehr" /></Seite>;
 
   return (
-    <Seite eyebrow={p.kategorie ?? "Produkt"} titel={p.name} zurueck="preise"
-      aktion={<button className="icon-btn" aria-label="Produkt bearbeiten" onClick={() => setBearbeiten(true)}><Icon name="stift" /></button>}>
-      <p className="text-muted text-[13.5px] -mt-2 px-0.5">Preise verglichen pro {VERGLEICH_TEXT[p.comparison_unit]}</p>
-      <AlarmListe alarme={alarme} mitProdukt={false} />
-      <PreisVergleich produktId={id} vergleich={p.comparison_unit} />
-      <Verbrauch produktId={id} />
-
-      {verlauf.length > 0 && (
-        <div className="grid gap-2">
-          <h2 className="text-[16px] font-bold px-1">Verlauf</h2>
-          <div className="card list overflow-hidden" role="list" aria-label="Preisverlauf">
-            {verlauf.map((o) => (
-              <div key={o.id} role="listitem" className="row !cursor-default !min-h-0 py-2.5">
-                <span className="grid flex-1 min-w-0">
-                  <span className="text-[14px] truncate"><b>{o.laden}</b> · {kurzDatum(o.observed_on)}</span>
-                  <span className="text-muted text-[12px] truncate">{[o.quelle === "ean_live_check" ? "Regal" : "Beleg", menge(o), o.is_promo ? "Aktion" : null].filter(Boolean).join(" · ")}</span>
-                </span>
-                <span className="grid justify-items-end">
-                  <span className="num">{geld(o.unit_paid_price)}</span>
-                  <span className="text-muted text-[12px] num">{proEinheit(o.pro_einheit, p.comparison_unit)}</span>
-                </span>
-                {o.shelf_price_id
-                  ? <button className="icon-btn !w-9 !h-9" aria-label={`Regalpreis vom ${kurzDatum(o.observed_on)} löschen`}
-                      onClick={() => aktion(async () => regalpreisLoeschen(await db(), o.shelf_price_id!), "Preis gelöscht")}><Icon name="muell" size={17} /></button>
-                  : o.transaction_id ? <a className="icon-btn !w-9 !h-9" href={`#/belege/${o.transaction_id}`} aria-label="Beleg öffnen"><Icon name="beleg" size={17} /></a> : null}
-              </div>
-            ))}
-          </div>
+    <Seite eyebrow={p.kategorie ?? "Produkt"} titel={p.name} zurueck="preise" aktion={<button className="btn" onClick={() => setBearbeiten(true)}><Icon name="stift" />Produkt bearbeiten</button>}>
+      <div className="spalten">
+        <div className="spalte">
+          <AlarmListe alarme={alarme} mitProdukt={false} />
+          <Abschnitt titel="Preise pro Laden" text={`Verglichen pro ${VERGLEICH_TEXT[p.comparison_unit]}`}><PreisVergleich produktId={id} vergleich={p.comparison_unit} /></Abschnitt>
+          {verlauf.length > 0 && (
+            <Abschnitt titel="Verlauf">
+              <ul className="list" aria-label="Preisverlauf">
+                {verlauf.map((o) => (
+                  <li key={o.id} className="row eng">
+                    <span className="zt"><b>{o.laden}</b><small>{[kurzDatum(o.observed_on), o.quelle === "ean_live_check" ? "Regal" : "Beleg", menge(o), o.is_promo ? "Aktion" : null].filter(Boolean).join(" · ")}</small></span>
+                    <span className="zahl"><b>{geld(o.unit_paid_price)}</b><small>{proEinheit(o.pro_einheit, p.comparison_unit)}</small></span>
+                    {o.shelf_price_id
+                      ? <LoeschSymbol label={`Regalpreis vom ${kurzDatum(o.observed_on)} löschen`} onJa={() => aktion(async () => regalpreisLoeschen(await db(), o.shelf_price_id!), "Preis gelöscht")} />
+                      : o.transaction_id ? <a className="icon-btn" href={`#/belege/${o.transaction_id}`} aria-label="Beleg öffnen" title="Beleg öffnen"><Icon name="beleg" /></a> : <span className="w-11" />}
+                  </li>
+                ))}
+              </ul>
+            </Abschnitt>
+          )}
         </div>
-      )}
-
-      {artikel.length > 0 && (
-        <div className="grid gap-2">
-          <h2 className="text-[16px] font-bold px-1">Artikel</h2>
-          <div className="card list overflow-hidden" role="list" aria-label="Artikel">
-            {artikel.map((a) => (
-              <div key={a.id} role="listitem" className="row !cursor-default !min-h-0 py-2.5">
-                <span className="k-ico small k-zweck"><Icon name={a.ean ? "strichcode" : "beleg"} size={16} /></span>
-                <span className="grid flex-1 min-w-0">
-                  <span className="text-[14px] font-semibold truncate">{a.brand ? `${a.brand} · ` : ""}{a.name}</span>
-                  <span className="text-muted text-[12px] truncate">
-                    {[a.ean ? `EAN ${a.ean}` : a.laden ? `Beleg ${a.laden}` : null,
-                      a.unit_size && a.unit_type ? packungText({ groesse: Number(a.unit_size), einheit: a.unit_type, anzahl: a.pack_count }) : "Packung unbekannt",
-                      a.vorgaenger ? `ersetzt «${a.vorgaenger}»` : null].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-                {a.ean && <a className="icon-btn !w-9 !h-9" href={`#/preis-pruefen/${a.id}`} aria-label={`Preis für ${a.name} erfassen`}><Icon name="preis" size={17} /></a>}
-              </div>
-            ))}
-          </div>
+        <div className="spalte">
+          <Verbrauch produktId={id} />
+          {artikel.length > 0 && (
+            <Abschnitt titel="Artikel" text="Gleichwertige Artikel, die zu diesem Produkt gehören">
+              <ul className="list" aria-label="Artikel">
+                {artikel.map((a) => (
+                  <li key={a.id} className="row">
+                    <span className="k-ico small k-zweck"><Icon name={a.ean ? "strichcode" : "beleg"} /></span>
+                    <span className="zt">
+                      <b>{a.brand ? `${a.brand} · ` : ""}{a.name}</b>
+                      <small>
+                        {[a.ean ? `EAN ${a.ean}` : a.laden ? `Beleg ${a.laden}` : null,
+                          a.unit_size && a.unit_type ? packungText({ groesse: Number(a.unit_size), einheit: a.unit_type, anzahl: a.pack_count }) : "Packung unbekannt",
+                          a.vorgaenger ? `ersetzt «${a.vorgaenger}»` : null].filter(Boolean).join(" · ")}
+                      </small>
+                    </span>
+                    {a.ean && <a className="icon-btn" href={`#/preis-pruefen/${a.id}`} aria-label={`Preis für ${a.name} erfassen`} title="Preis erfassen"><Icon name="preis" /></a>}
+                  </li>
+                ))}
+              </ul>
+            </Abschnitt>
+          )}
+          <button className="btn justify-self-start" onClick={() => setZusammen(true)}><Icon name="link" />Mit anderem Produkt zusammenführen</button>
         </div>
-      )}
-
-      <button className="btn btn-ghost" onClick={() => setZusammen(true)}><Icon name="link" />Mit anderem Produkt zusammenführen</button>
-      <Sheet offen={bearbeiten} onClose={() => setBearbeiten(false)} titel="Produkt bearbeiten">
-        {bearbeiten && <Bearbeiten p={p} fertig={() => setBearbeiten(false)} />}
-      </Sheet>
-      <Sheet offen={zusammen} onClose={() => setZusammen(false)} titel="Zusammenführen">
-        {zusammen && <Zusammenfuehren p={p} fertig={() => setZusammen(false)} />}
-      </Sheet>
+      </div>
+      <Sheet offen={bearbeiten} onClose={() => setBearbeiten(false)} titel="Produkt bearbeiten"><Bearbeiten p={p} fertig={() => setBearbeiten(false)} /></Sheet>
+      <Sheet offen={zusammen} onClose={() => setZusammen(false)} titel="Zusammenführen"><Zusammenfuehren p={p} fertig={() => setZusammen(false)} /></Sheet>
     </Seite>
   );
 }
@@ -131,17 +120,17 @@ function Bearbeiten({ p, fertig }: { p: Produkt; fertig: () => void }) {
     fertig();
   }, "Produkt gespeichert");
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-6">
       <Feld label="Name"><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Feld>
       <Feld gruppe label="Kategorie"><KategorieWahl wert={kat} onChange={setKat} /></Feld>
       <Feld gruppe label="Preise vergleichen pro">
         <Seg label="Vergleich" wert={vergleich} onChange={setVergleich}
           optionen={[["per_1kg", "kg"], ["per_100g", "100 g"], ["per_1l", "l"], ["per_100ml", "100 ml"], ["per_piece", "Stück"]]} />
       </Feld>
-      <Feld label="Dichte (g pro ml), optional" hinweis="Nur nötig, wenn ein Teil der Packungen in g und ein Teil in ml angeschrieben ist, z. B. Joghurt 1.03.">
-        <input className="input mono" inputMode="decimal" placeholder="z. B. 1.03" value={dichte} onChange={(e) => setDichte(e.target.value)} />
+      <Feld label="Dichte in g pro ml, freiwillig" hinweis="Nur nötig, wenn einige Packungen in g und andere in ml angeschrieben sind. Joghurt hat zum Beispiel 1.03.">
+        <input className="input mono" inputMode="decimal" placeholder="1.03" value={dichte} onChange={(e) => setDichte(e.target.value)} />
       </Feld>
-      <button className="btn btn-primary" onClick={speichern}><Icon name="haken" />Speichern</button>
+      <button className="btn btn-primary" onClick={speichern}>Speichern</button>
     </div>
   );
 }
@@ -155,24 +144,22 @@ function Zusammenfuehren({ p, fertig }: { p: Produkt; fertig: () => void }) {
     `select id, name from master_product where household_id = $1 and deleted_at is null and id <> $2 order by aehnlichkeit(name, $3) desc, name limit 200`,
     [household, p.id, p.name]) ?? [];
   const liste = andere.filter((x) => !suche.trim() || x.name.toLowerCase().includes(suche.trim().toLowerCase())).slice(0, 12);
+  const zusammenfuehren = async (z: { id: string }) => {
+    const ok = await aktion(async () => { await (await db()).query(`select produkte_zusammenfuehren($1, $2, $3)`, [household, p.id, z.id]); }, "Zusammengeführt");
+    if (ok) { fertig(); if (location.hash.startsWith("#/preise/")) go(`preise/${z.id}`); }
+  };
   return (
-    <div className="grid gap-3">
-      <p className="text-ink-2 text-[14px]">«{p.name}» geht im gewählten Produkt auf: Belegpositionen, Kürzel, Artikel und Preise wandern mit. Belege und Beträge bleiben unverändert.</p>
-      <input className="input" type="search" aria-label="Zielprodukt suchen" placeholder="Produkt suchen" value={suche} onChange={(e) => setSuche(e.target.value)} />
-      <div className="card list overflow-hidden" role="radiogroup" aria-label="Zielprodukt">
+    <div className="grid gap-6">
+      <p className="text-fein">«{p.name}» geht im gewählten Produkt auf: Positionen, Kürzel, Artikel und Preise wandern mit. Belege und Beträge bleiben gleich.</p>
+      <label className="suchfeld"><Icon name="suche" /><input className="input" type="search" aria-label="Zielprodukt suchen" placeholder="Produkt suchen" data-autofocus="" value={suche} onChange={(e) => setSuche(e.target.value)} /></label>
+      <div className="list" role="radiogroup" aria-label="Zielprodukt">
         {liste.map((x) => (
-          <label key={x.id} className="row">
-            <input type="radio" name="ziel" className="size-4 accent-[var(--accent)]" checked={ziel?.id === x.id} onChange={() => setZiel(x)} />
-            <span className="flex-1">{x.name}</span>
-          </label>
+          <label key={x.id} className="row eng cursor-pointer"><input type="radio" name="ziel" checked={ziel?.id === x.id} onChange={() => setZiel(x)} /><span className="zt">{x.name}</span></label>
         ))}
-        {!liste.length && <p className="p-4 text-muted text-[14px]">Kein anderes Produkt gefunden.</p>}
+        {!liste.length && <p className="text-muted">Kein anderes Produkt gefunden.</p>}
       </div>
-      <button className="btn btn-primary" disabled={!ziel} onClick={async () => {
-        if (!ziel) return;
-        const ok = await aktion(async () => { await (await db()).query(`select produkte_zusammenfuehren($1, $2, $3)`, [household, p.id, ziel.id]); }, "Zusammengeführt");
-        if (ok) { fertig(); if (location.hash.startsWith("#/preise/")) go(`preise/${ziel.id}`); }
-      }}><Icon name="link" />{ziel ? `In «${ziel.name}» zusammenführen` : "Zielprodukt wählen"}</button>
+      {ziel ? <LoeschKnopf key={ziel.id} icon="link" text={`In «${ziel.name}» zusammenführen`} frage="Nochmal drücken zum Zusammenführen" folge="Das lässt sich nicht rückgängig machen." onJa={() => zusammenfuehren(ziel)} />
+        : <p className="hinweis">Wähle das Produkt, das bleiben soll.</p>}
     </div>
   );
 }

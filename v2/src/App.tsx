@@ -4,7 +4,8 @@ import { KONTEN_SQL, type Konto, type Person } from "./lib/data";
 import { HaushaltCtx } from "./lib/haushalt";
 import { useRoute } from "./lib/router";
 import { abgleichNeu, ausstehendMelden, jetztAbgleichen, syncPruefen } from "./lib/sync";
-import { Shell } from "./ui/Shell";
+import { Icon } from "./ui/Icon";
+import { Shell, Zeichen } from "./ui/Shell";
 import { ToastProvider } from "./ui/kit";
 import { Start } from "./pages/Start";
 import { Uebersicht } from "./pages/Uebersicht";
@@ -51,23 +52,18 @@ function NeueVersion() {
     return () => sw.removeEventListener("controllerchange", on);
   }, []);
   if (!neu) return null;
-  return (
-    <button className="btn btn-primary fixed z-[55] left-1/2 -translate-x-1/2 top-[calc(12px+env(safe-area-inset-top))] shadow-lg !min-h-0 py-2.5 text-[14px]"
-      onClick={() => location.reload()}>
-      Neue Version bereit · Neu laden
-    </button>
-  );
+  return <button className="btn neue-version auftritt" onClick={() => location.reload()}><Icon name="aktualisieren" />Neue Version bereit: neu laden</button>;
 }
 
 function Laden() {
   const [lange, setLange] = useState(false);
   useEffect(() => { const t = setTimeout(() => setLange(true), 2500); return () => clearTimeout(t); }, []);
   return (
-    <div className="min-h-dvh grid place-items-center p-6 text-center">
-      <div className="grid gap-3 justify-items-center max-w-xs">
-        <img src="./icon-192.png" alt="" width={64} height={64} className="rounded-2xl shadow animate-pulse" />
-        <p className="text-muted">Daten werden geladen …</p>
-        {lange && <p className="text-muted text-[13px]">Beim ersten Start richtet die App ihre Datenbank auf dem Handy ein. Das dauert einmalig ein paar Sekunden.</p>}
+    <div className="mitte">
+      <div className="grid gap-4 justify-items-center max-w-sm">
+        <Zeichen className="laden-zeichen" />
+        <p className="text-ink2">Daten werden geladen</p>
+        {lange && <p className="hinweis auftritt">Beim ersten Start richtet die App ihre Datenbank auf dem Gerät ein. Das dauert einmalig ein paar Sekunden.</p>}
       </div>
     </div>
   );
@@ -108,11 +104,12 @@ function MitHaushalt({ household, ich }: { household: string; ich: string | null
 /** Nach dem Beitritt: Daten sind noch unterwegs */
 function Warten() {
   return (
-    <div className="min-h-dvh grid place-items-center p-6 text-center">
-      <div className="grid gap-3 justify-items-center max-w-sm">
-        <p className="font-bold text-lg">Haushalt wird geladen …</p>
-        <p className="text-muted">Die Daten kommen vom Server. Das dauert beim ersten Mal ein paar Sekunden.</p>
-        <button className="btn" onClick={() => abgleichNeu()}>Erneut versuchen</button>
+    <div className="mitte">
+      <div className="grid gap-4 justify-items-center max-w-sm">
+        <Zeichen className="laden-zeichen" />
+        <h1 className="text-t4">Haushalt wird geladen</h1>
+        <p className="text-ink2">Die Daten kommen vom Server. Das dauert beim ersten Mal ein paar Sekunden.</p>
+        <button className="btn" onClick={() => abgleichNeu()}>Nochmals versuchen</button>
       </div>
     </div>
   );
@@ -141,8 +138,8 @@ function SyncAgent() {
   return null;
 }
 
-/** Daueraufträge und Sparraten, die fällig sind, bucht jedes Handy selbst: beim Start und wenn die App nach Mitternacht wieder sichtbar wird.
- *  Die IDs ergeben sich aus Auftrag und Monat, beide Handys buchen also dieselben Zeilen (siehe db/m5.sql). */
+/** Daueraufträge und Sparraten, die fällig sind, bucht jedes Gerät selbst: beim Start und wenn die App nach Mitternacht wieder sichtbar wird.
+ *  Die IDs ergeben sich aus Auftrag und Monat, beide Geräte buchen also dieselben Zeilen (siehe db/m5.sql). */
 function useFaelligesBuchen(household: string) {
   useEffect(() => {
     let letzter = "";

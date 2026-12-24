@@ -3,10 +3,10 @@ import { anfrageSchema, SYSTEMPROMPT } from "./schema";
 import { pruefen, reparaturText, type Abweichung } from "./pruefen";
 import type { Extraktion } from "./typen";
 
-/** Belegerkennung mit Claude (Kanal 1). Der API-Schlüssel liegt nur auf diesem Handy; die App ruft die API direkt auf. */
+/** Belegerkennung mit Claude (Kanal 1). Der API-Schlüssel liegt nur auf diesem Gerät; die App ruft die API direkt auf. */
 export const MODELLE: { id: string; name: string; text: string; fallback: boolean }[] = [
-  { id: "claude-opus-5-5", name: "Genau", text: "Claude Opus 5.5 · etwa CHF 0.08–0.15 pro Beleg", fallback: true },
-  { id: "claude-sonnet-5-5", name: "Ausgewogen", text: "Claude Sonnet 5.5 · etwa CHF 0.04–0.08 pro Beleg", fallback: false },
+  { id: "claude-opus-5-5", name: "Genau", text: "Claude Opus 5.5 · etwa CHF 0.08 bis 0.15 pro Beleg", fallback: true },
+  { id: "claude-sonnet-5-5", name: "Ausgewogen", text: "Claude Sonnet 5.5 · etwa CHF 0.04 bis 0.08 pro Beleg", fallback: false },
   { id: "claude-haiku-5-5", name: "Günstig", text: "Claude Haiku 5.5 · unter CHF 0.01 pro Beleg", fallback: false },
 ];
 export const STANDARD_MODELL = MODELLE[0].id;
@@ -21,7 +21,7 @@ const PREISE: Record<string, { ein: number; aus: number; cache: number }> = {
 export const USD_CHF = 0.8;
 /** «Claude Opus 5.5» aus der Modell-ID der Antwort */
 export const modellName = (id: string | null | undefined) =>
-  !id ? "?" : id === "tesseract" ? "Texterkennung auf dem Handy" : id.replace(/^claude-([a-z]+)-(\d+)-(\d+).*$/, (_, n: string, a: string, b: string) => `Claude ${n[0].toUpperCase()}${n.slice(1)} ${a}.${b}`);
+  !id ? "?" : id === "tesseract" ? "Texterkennung auf dem Gerät" : id.replace(/^claude-([a-z]+)-(\d+)-(\d+).*$/, (_, n: string, a: string, b: string) => `Claude ${n[0].toUpperCase()}${n.slice(1)} ${a}.${b}`);
 /** Kosten in CHF, gerundet auf Rappen; kleine Beträge als «unter 1 Rp.» */
 export const kostenText = (usd: number | string | null | undefined) => {
   if (usd == null || usd === "") return null;

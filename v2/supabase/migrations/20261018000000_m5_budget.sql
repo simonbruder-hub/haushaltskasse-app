@@ -1,5 +1,5 @@
 -- Haushalt · Supabase-Migration M5 (Budget und Konten)
--- Erzeugt aus db/m5.sql, db/server_m5.sql – nicht von Hand ändern.
+-- Erzeugt aus db/m5.sql, db/server_m5.sql, nicht von Hand ändern.
 -- Einspielen: Supabase → SQL Editor → diesen Inhalt einfügen → Run (oder: supabase db push)
 
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Icon } from "../../ui/Icon";
+import { Vollbild } from "../../ui/kit";
 import * as Bild from "./bild.js";
 import type { Fund, Punkt } from "./bild.js";
 import { ganz, MODI, modusLaden, modusMerken, verarbeiten, type Modus, type Seite } from "./seite";
@@ -58,7 +58,6 @@ export function Kamera({ onFertig, onAbbrechen, onOhneKamera }: {
     const st = s.current;
     let aus = false;   // pro Durchlauf: StrictMode startet den Effekt beim Entwickeln zweimal
     let stream: MediaStream | null = null, loop = 0;
-    document.body.style.overflow = "hidden";
     const probe = document.createElement("canvas");
 
     function ergebnis(r: Fund | null) {
@@ -70,7 +69,7 @@ export function Kamera({ onFertig, onAbbrechen, onOhneKamera }: {
         if (l && l.ecken.every((p, i) => Math.hypot(p.x - r.ecken[i].x, p.y - r.ecken[i].y) < GLEICHE_ECKEN)
           && (!l.abdruck || !st.abdruck || unterschied(l.abdruck, st.abdruck) < GLEICHES_BILD)) {
           st.verlauf = []; st.stabilSeit = 0; ring(0);
-          if (!st.aufnahme) setHinweis({ text: `Teil ${seitenRef.current.length} aufgenommen – nächsten Teil ins Bild schieben oder «Fertig»`, art: "ok" });
+          if (!st.aufnahme) setHinweis({ text: `Teil ${seitenRef.current.length} aufgenommen. Nächsten Teil ins Bild schieben oder «Fertig» drücken`, art: "ok" });
           return;
         }
         st.letzte = null;
@@ -78,13 +77,13 @@ export function Kamera({ onFertig, onAbbrechen, onOhneKamera }: {
         const ruhig = st.verlauf.length >= 3 && st.verlauf.every((v) => v.e.every((p, i) => Math.hypot(p.x - r.ecken[i].x, p.y - r.ecken[i].y) < 0.025));
         if (ruhig) { if (!st.stabilSeit) st.stabilSeit = jetzt; } else st.stabilSeit = 0;
         const dauer = st.stabilSeit ? jetzt - st.stabilSeit : 0;
-        if (!st.aufnahme) setHinweis({ text: st.auto ? (dauer > 0 ? "Ruhig halten …" : "Quittung erkannt") : "Erkannt – auslösen", art: "ok" });
+        if (!st.aufnahme) setHinweis({ text: st.auto ? (dauer > 0 ? "Ruhig halten …" : "Quittung erkannt") : "Erkannt, jetzt auslösen", art: "ok" });
         ring(st.auto ? Math.min(1, dauer / 900) : 0);
         if (st.auto && dauer > 900 && jetzt > st.sperreBis && !st.aufnahme) aufnehmen(r.ecken);
       } else {
         st.verlauf = []; st.stabilSeit = 0; ring(0);
         if (!r) st.letzte = null;
-        if (!st.aufnahme) setHinweis({ text: st.ziel ? "Quittung ins Bild halten" : "Quittung ins Bild halten – dunkler Untergrund hilft" });
+        if (!st.aufnahme) setHinweis({ text: st.ziel ? "Quittung ins Bild halten" : "Quittung ins Bild halten, ein dunkler Untergrund hilft" });
         st.ziel = null;
       }
     }
@@ -146,11 +145,11 @@ export function Kamera({ onFertig, onAbbrechen, onOhneKamera }: {
         if ("close" in bmp) bmp.close();
         if (aus) return;
         const neu: Seite = { roh, ecken, modus: st.modus, drehung: 0, blob, url: URL.createObjectURL(blob) };
-        setHinweis({ text: `Teil ${seitenRef.current.length + 1} aufgenommen – weiterer Teil oder «Fertig»`, art: "ok" });
+        setHinweis({ text: `Teil ${seitenRef.current.length + 1} aufgenommen. Weiterer Teil oder «Fertig»`, art: "ok" });
         setSeiten((alt) => [...alt, neu]);
         st.letzte = ansicht;
       } catch {
-        setHinweis({ text: "Aufnahme ging nicht – nochmals versuchen", art: "fehler" });
+        setHinweis({ text: "Aufnahme ging nicht, bitte nochmals versuchen", art: "fehler" });
       }
       st.sperreBis = performance.now() + 2500; st.verlauf = []; st.stabilSeit = 0;
       st.aufnahme = false;
@@ -170,7 +169,7 @@ export function Kamera({ onFertig, onAbbrechen, onOhneKamera }: {
       } catch (e) {
         if (aus) return;
         setKeineKamera(true);
-        setHinweis({ text: e instanceof DOMException && e.name === "NotAllowedError" ? "Kein Zugriff auf die Kamera – in den Einstellungen erlauben oder ein Foto wählen." : "Kamera nicht verfügbar – Foto wählen.", art: "fehler" });
+        setHinweis({ text: e instanceof DOMException && e.name === "NotAllowedError" ? "Kein Zugriff auf die Kamera. In den Einstellungen des Browsers erlauben oder ein Foto wählen." : "Keine Kamera gefunden. Bitte ein Foto wählen.", art: "fehler" });
         return;
       }
       if (aus) { stream.getTracks().forEach((t) => t.stop()); return; }
@@ -193,7 +192,6 @@ export function Kamera({ onFertig, onAbbrechen, onOhneKamera }: {
       stream?.getTracks().forEach((t) => t.stop());
       st.worker?.terminate(); st.worker = null;
       st.track = null; st.cap = null; st.ziel = null; st.glatt = null; st.verlauf = [];
-      document.body.style.overflow = "";
     };
   }, []);
 
@@ -208,29 +206,29 @@ export function Kamera({ onFertig, onAbbrechen, onOhneKamera }: {
   }
   function fertig() { uebergeben.current = true; onFertig(seiten); }
 
-  return createPortal(
-    <div className="scanner" role="dialog" aria-modal="true" aria-label="Beleg scannen">
+  return (
+    <Vollbild className="scanner" label="Beleg scannen" onClose={onAbbrechen}>
       <video ref={video} playsInline muted autoPlay />
       <canvas ref={ueber} className="ueber" />
       <div ref={blitz} className="blitz" />
       <div className="sc-oben">
-        <button type="button" className="sc-rund" aria-label="Schliessen" onClick={onAbbrechen}><Icon name="x" size={22} /></button>
+        <button type="button" className="sc-rund" aria-label="Schliessen" onClick={onAbbrechen}><Icon name="x" /></button>
         <span className={`sc-hinweis ${hinweis.art ?? ""}`} role="status">{hinweis.text}</span>
-        {licht != null ? <button type="button" className={`sc-rund ${licht ? "an" : ""}`} aria-label="Licht" aria-pressed={licht} onClick={lichtUmschalten}><Icon name="licht" size={22} /></button> : <span className="w-11" />}
+        {licht != null ? <button type="button" className="sc-rund" aria-label="Licht" aria-pressed={licht} onClick={lichtUmschalten}><Icon name="licht" /></button> : <span className="sc-platz" />}
       </div>
       <div className="sc-unten">
         {keineKamera
-          ? <button type="button" className="btn btn-primary btn-big" onClick={onOhneKamera}><Icon name="bild" />Foto wählen</button>
+          ? <button type="button" className="btn btn-primary btn-big justify-self-center" onClick={onOhneKamera}><Icon name="bild" />Foto wählen</button>
           : <div className="sc-leiste">
-              <button type="button" className="sc-pill" aria-pressed={auto} onClick={() => setAuto(!auto)}><Icon name="blitzauto" size={16} />{auto ? "Auto" : "Manuell"}</button>
+              <button type="button" className="sc-pill" aria-pressed={auto} onClick={() => setAuto(!auto)} title="Löst selbst aus, sobald die Quittung ruhig im Bild liegt"><Icon name="blitzauto" size={18} />Automatisch</button>
               <div className="seg sc-seg" role="group" aria-label="Bildart">
                 {MODI.map(([v, t]) => <button type="button" key={v} aria-pressed={modus === v} onClick={() => { setModus(v); modusMerken(v); }}>{t}</button>)}
               </div>
             </div>}
         <div className="sc-knoepfe">
-          <label className="sc-rund gross" aria-label="Aus der Galerie">
+          <label className="sc-rund gross" title="Bilder aus der Galerie">
             <Icon name="bild" size={22} />
-            <input type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Bilder aus der Galerie"
+            <input type="file" accept="image/*" multiple className="unsichtbar" aria-label="Bilder aus der Galerie"
               onChange={(ev) => { const f = [...(ev.target.files ?? [])]; ev.target.value = ""; if (f.length) setGalerie(f); }} />
           </label>
           <button type="button" className="sc-ausloeser" aria-label="Aufnehmen" disabled={keineKamera} onClick={() => ausloesen.current()}>
@@ -255,7 +253,6 @@ export function Kamera({ onFertig, onAbbrechen, onOhneKamera }: {
         <Zuschneiden key={galerie.length} roh={galerie[0]} onAbbrechen={() => setGalerie(galerie.slice(1))}
           onFertig={(neu) => { setSeiten((alt) => [...alt, neu]); setGalerie(galerie.slice(1)); }} />
       )}
-    </div>,
-    document.body,
+    </Vollbild>
   );
 }

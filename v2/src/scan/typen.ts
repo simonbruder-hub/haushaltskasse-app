@@ -1,4 +1,4 @@
-/** Ergebnis der Belegerkennung (Kanal 1), wie docs/scanner/receipt_extraction.schema.json – ergänzt um product_name und category. */
+/** Ergebnis der Belegerkennung (Kanal 1), wie docs/scanner/receipt_extraction.schema.json, ergänzt um product_name und category. */
 export type Einheit = "piece" | "kg" | "g" | "l" | "ml";
 export interface Zeile {
   position: number;

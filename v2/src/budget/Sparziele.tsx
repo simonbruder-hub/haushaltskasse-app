@@ -4,9 +4,9 @@ import { datum, geld, heute, zahl } from "../lib/format";
 import { fondsEintrag, fondsEintragLoeschen, sparzielAbschliessen, sparzielLoeschen, sparzielSpeichern } from "../lib/budget";
 import { useHaushalt } from "../lib/haushalt";
 import { KategorieWahl, TopfChips } from "../ui/Auswahl";
-import { Feld, Leer, LoeschKnopf, Seg, Sheet, useAktion } from "../ui/kit";
+import { Feld, Leer, LoeschKnopf, LoeschSymbol, Seg, Sheet, Skelett, useAktion } from "../ui/kit";
 import { Icon } from "../ui/Icon";
-import { Fortschritt, KontoSelect } from "./bausteine";
+import { Fortschritt, KontoSelect, Neu } from "./bausteine";
 
 /** Sparziele (Sinking Funds): ein Konto, auf dem das Geld liegt, und ein Topf mit Kategorie, dessen Ausgaben den Fonds belasten (Blueprint §2.6) */
 interface Ziel {
@@ -27,48 +27,57 @@ export function Sparziele() {
        join account a on a.id = f.holding_account_id join account t on t.id = f.cost_account_id order by s.name`, [household, heute()]);
   const abgeschlossen = useQuery<{ id: string; name: string }>(`select id, name from sinking_fund where household_id = $1 and closed_at is not null order by name`, [household]) ?? [];
   const aktion = useAktion();
+  const neu = <Neu text="Sparziel" onClick={() => setOffen("neu")} />;
+  const erklaerung = "Ein Sparziel legt Geld für etwas Grösseres zur Seite, zum Beispiel für den Zahnarzt oder die Ferien. Ausgaben dieser Kategorie belasten das Sparziel statt das Budget.";
   return (
-    <div className="grid gap-4">
-      <p className="text-ink-2 text-[14px] -mt-1">Ein Sparziel legt Geld für etwas Grösseres zur Seite, z. B. den Zahnarzt oder die Ferien. Ausgaben dieser Kategorie belasten das Sparziel statt das Budget.</p>
-      <button className="btn btn-primary" onClick={() => setOffen("neu")}><Icon name="plus" />Sparziel</button>
-      {ziele && !ziele.length && <Leer icon="sparen" titel="Noch kein Sparziel" text="Lege z. B. «Ferien 2027» mit Ziel, Datum und Monatsrate an. Die App sagt dir, ob du auf Kurs bist." />}
-      <div className="grid gap-3" role="list" aria-label="Sparziele">
-        {(ziele ?? []).map((z) => {
-          const pct = Number(z.progress_pct ?? 0);
-          return (
-            <button key={z.id} className="card p-4 grid gap-3 text-left" role="listitem" aria-label={z.name} onClick={() => setOffen(z)}>
-              <div className="flex items-start justify-between gap-3">
-                <span className="grid min-w-0"><b className="text-[16.5px] truncate">{z.name}</b><span className="text-muted text-[13px] truncate">{z.kategorie} · {z.topf} · liegt auf {z.sparkonto}</span></span>
-                <span className={`chip ${z.on_track ? "chip-ok" : "chip-warn"}`}>{z.on_track ? "Auf Kurs" : "Rate zu tief"}</span>
-              </div>
-              <Fortschritt anteil={pct / 100} art={z.on_track ? "gut" : "warn"} label={`${z.name}: Fortschritt`} />
-              <div className="flex items-end justify-between gap-3">
-                <span className="grid"><span className="text-muted text-[12px]">Stand</span><span className="num text-[20px] leading-tight">{geld(z.balance)}</span></span>
-                <span className="grid justify-items-end text-[13px] text-ink-2">
-                  <span>Ziel {geld(z.target_amount)}{z.target_date ? ` bis ${datum(z.target_date)}` : ""}</span>
-                  <span className="text-muted">{z.target_date ? `nötig ${geld(z.required_monthly)} pro Monat · eingeplant ${geld(z.monthly_contribution)}` : `Rate ${geld(z.monthly_contribution)} pro Monat`}</span>
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+    <>
+      {!ziele ? <Skelett zeilen={4} />
+        : !ziele.length ? <Leer icon="sparen" titel="Noch kein Sparziel" text={erklaerung}>{neu}</Leer>
+        : (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-4"><p className="text-fein text-ink2 max-w-[60ch] flex-[1_1_280px]">{erklaerung}</p>{neu}</div>
+            <ul className="list" aria-label="Sparziele">
+              {ziele.map((z) => (
+                <li key={z.id} aria-label={z.name}>
+                  <button type="button" className="row" onClick={() => setOffen(z)}>
+                    <span className="flex-1 min-w-0 grid gap-3">
+                      <span className="flex items-start gap-4">
+                        <span className="zt">
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b>{z.name}</b><span className={`schild ${z.on_track ? "schild-ok" : "schild-warn"}`}>{z.on_track ? "Auf Kurs" : "Rate zu tief"}</span></span>
+                          <small>{z.kategorie} · {z.topf} · liegt auf {z.sparkonto}</small>
+                        </span>
+                        <span className="zahl"><span className="betrag text-t4">{geld(z.balance)}</span><small>von {geld(z.target_amount)}</small></span>
+                      </span>
+                      <Fortschritt anteil={Number(z.progress_pct ?? 0) / 100} art={z.on_track ? "gut" : "warn"} label={`${z.name}: Fortschritt`} />
+                      <span className="flex flex-wrap justify-between gap-x-4 text-klein text-muted">
+                        <span>{geld(z.monthly_contribution)} pro Monat eingeplant</span>
+                        {z.target_date && <span>nötig {geld(z.required_monthly)} bis {datum(z.target_date)}</span>}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       {abgeschlossen.length > 0 && (
-        <details className="card-flat p-3.5"><summary className="cursor-pointer text-[14px] font-semibold">Abgeschlossen ({abgeschlossen.length})</summary>
-          <div className="grid gap-1 mt-2">
+        <details><summary className="cursor-pointer font-bold min-h-11 content-center">Abgeschlossen ({abgeschlossen.length})</summary>
+          <ul className="list">
             {abgeschlossen.map((a) => (
-              <span key={a.id} className="flex items-center justify-between gap-2 text-[14px]">{a.name}
-                <button className="btn !min-h-0 py-1.5 px-3 text-[13px]" onClick={() => aktion(async () => sparzielAbschliessen(await db(), a.id, null), "Wieder geöffnet")}>Wieder öffnen</button></span>
+              <li key={a.id} className="row"><span className="zt"><b>{a.name}</b></span>
+                <button className="btn" onClick={() => aktion(async () => sparzielAbschliessen(await db(), a.id, null), "Wieder geöffnet")}>Wieder öffnen</button></li>
             ))}
-          </div>
+          </ul>
         </details>
       )}
-      {offen && <ZielSheet z={offen === "neu" ? null : offen} schliessen={() => setOffen(null)} />}
-    </div>
+      <Sheet offen={offen !== null} onClose={() => setOffen(null)} titel={offen === "neu" ? "Neues Sparziel" : offen?.name ?? ""}>
+        <ZielFormular z={offen === "neu" ? null : offen} schliessen={() => setOffen(null)} />
+      </Sheet>
+    </>
   );
 }
 
-function ZielSheet({ z, schliessen }: { z: Ziel | null; schliessen: () => void }) {
+function ZielFormular({ z, schliessen }: { z: Ziel | null; schliessen: () => void }) {
   const { household } = useHaushalt();
   const aktion = useAktion();
   const [name, setName] = useState(z?.name ?? "");
@@ -91,46 +100,47 @@ function ZielSheet({ z, schliessen }: { z: Ziel | null; schliessen: () => void }
     if (ok) schliessen();
   };
   return (
-    <Sheet offen onClose={schliessen} titel={z ? z.name : "Neues Sparziel"}>
-      <div className="grid gap-4">
-        <Feld label="Name"><input className="input" value={name} placeholder="z. B. Ferien 2027" onChange={(e) => setName(e.target.value)} /></Feld>
-        <Feld gruppe label="Wo liegt das Geld" hinweis="Das Konto oder der Topf, auf den die Raten gehen (z. B. «Simon Sparen»)."><KontoSelect label="Wo liegt das Geld" wert={sparkonto} onChange={setSparkonto} /></Feld>
-        <Feld gruppe label="Wessen Ausgaben" hinweis="Ausgaben dieses Topfs in der Kategorie unten belasten das Sparziel."><TopfChips wert={topf} onChange={setTopf} label="Wessen Ausgaben" /></Feld>
-        <Feld gruppe label="Welche Kategorie"><KategorieWahl wert={kategorie} onChange={setKategorie} /></Feld>
-        <div className="grid grid-cols-2 gap-3">
-          <Feld label="Ziel (CHF)"><input className="input mono" inputMode="decimal" value={ziel} onChange={(e) => setZiel(e.target.value)} /></Feld>
-          <Feld label="Bis (optional)"><input className="input" type="date" value={zielDatum} onChange={(e) => setZielDatum(e.target.value)} /></Feld>
-          <Feld label="Monatsrate (CHF)"><input className="input mono" inputMode="decimal" value={rate} placeholder="0" onChange={(e) => setRate(e.target.value)} /></Feld>
-          <Feld label="Start"><input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Feld>
-        </div>
-        <p className="text-muted text-[12.5px] -mt-2">Die Monatsrate schreibt sich die App am Monatsanfang selbst gut.</p>
-        <button className="btn btn-primary btn-big" disabled={busy || !name.trim() || !ziel.trim() || !sparkonto || !topf || !kategorie} onClick={speichern}><Icon name="haken" />Speichern</button>
+    <div className="grid gap-6">
+      <Feld label="Name"><input className="input" value={name} placeholder="Ferien im Sommer" onChange={(e) => setName(e.target.value)} /></Feld>
+      <Feld gruppe label="Wo liegt das Geld" hinweis="Das Konto oder der Topf, auf den die Raten gehen"><KontoSelect label="Wo liegt das Geld" wert={sparkonto} onChange={setSparkonto} /></Feld>
+      <Feld gruppe label="Wessen Ausgaben" hinweis="Ausgaben dieses Topfs in der Kategorie unten belasten das Sparziel."><TopfChips wert={topf} onChange={setTopf} /></Feld>
+      <Feld gruppe label="Welche Kategorie"><KategorieWahl wert={kategorie} onChange={setKategorie} /></Feld>
+      <div className="paar">
+        <Feld label="Ziel (CHF)"><input className="input mono" inputMode="decimal" value={ziel} onChange={(e) => setZiel(e.target.value)} /></Feld>
+        <Feld label="Bis, freiwillig"><input className="input" type="date" value={zielDatum} onChange={(e) => setZielDatum(e.target.value)} /></Feld>
+        <Feld label="Monatsrate (CHF)" hinweis="Die App schreibt sie am Monatsanfang selbst gut."><input className="input mono" inputMode="decimal" value={rate} placeholder="0" onChange={(e) => setRate(e.target.value)} /></Feld>
+        <Feld label="Start"><input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Feld>
+      </div>
+      <button className="btn btn-primary btn-big" disabled={busy || !name.trim() || !ziel.trim() || !sparkonto || !topf || !kategorie} onClick={speichern}>Speichern</button>
 
-        {z && (
-          <div className="grid gap-3 pt-2 border-t border-[var(--rule)]">
-            <h3 className="font-bold text-[15px]">Einzahlungen</h3>
-            <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
-              <Feld label="Betrag (CHF)"><input className="input mono" inputMode="decimal" value={betrag} placeholder="z. B. 200" onChange={(e) => setBetrag(e.target.value)} /></Feld>
-              <button className="btn btn-soft" disabled={!betrag.trim()} onClick={async () => {
+      {z && (
+        <div className="grid gap-6 pt-6 border-t border-line">
+          <div className="grid gap-4">
+            <h3 className="text-name">Einzahlungen</h3>
+            <Seg label="Art" wert={art} onChange={setArt} optionen={[["contribution", "Einzahlung"], ["adjustment", "Korrektur"]]} />
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex-[1_1_160px]"><Feld label="Betrag (CHF)"><input className="input mono" inputMode={art === "adjustment" ? "text" : "decimal"} value={betrag} placeholder={art === "adjustment" ? "-50" : "200"} onChange={(e) => setBetrag(e.target.value)} /></Feld></div>
+              <button className="btn min-h-12" disabled={!betrag.trim()} onClick={async () => {
                 if (await aktion(async () => fondsEintrag(await db(), { household, fund: z.id, datum: heute(), art, betrag: zahl(betrag) }), "Eingetragen")) setBetrag("");
               }}><Icon name="plus" />Eintragen</button>
             </div>
-            <Seg label="Art" wert={art} onChange={setArt} optionen={[["contribution", "Einzahlung"], ["adjustment", "Korrektur (auch negativ)"]]} />
-            <div className="card list overflow-hidden" role="list" aria-label="Einträge">
-              {eintraege.map((e) => (
-                <div key={e.id} role="listitem" className="row !cursor-default !min-h-0 py-2.5">
-                  <span className="grid flex-1"><span className="text-[14px]">{datum(e.entry_date)}</span><span className="text-muted text-[12px]">{e.kind === "contribution" ? (e.note ?? "Einzahlung") : "Korrektur"}</span></span>
-                  <span className="num">{geld(e.amount)}</span>
-                  <button className="icon-btn !w-9 !h-9" aria-label={`Eintrag vom ${datum(e.entry_date)} löschen`} onClick={() => aktion(async () => fondsEintragLoeschen(await db(), e.id), "Gelöscht")}><Icon name="muell" size={17} /></button>
-                </div>
-              ))}
-              {!eintraege.length && <p className="p-3.5 text-muted text-[13.5px]">Noch nichts eingezahlt.</p>}
-            </div>
-            <button className="btn" onClick={async () => { if (await aktion(async () => sparzielAbschliessen(await db(), z.id, heute()), "Sparziel abgeschlossen")) schliessen(); }}><Icon name="haken" />Sparziel abschliessen</button>
-            <LoeschKnopf text="Sparziel löschen" frage="Das Sparziel mit allen Einträgen löschen?" onJa={async () => { if (await aktion(async () => sparzielLoeschen(await db(), z.id), "Sparziel gelöscht")) schliessen(); }} />
+            {art === "adjustment" && <p className="hinweis">Mit einem Minus davor nimmst du Geld weg.</p>}
+            {eintraege.length ? (
+              <ul className="list" aria-label="Einträge">
+                {eintraege.map((e) => (
+                  <li key={e.id} className="row eng">
+                    <span className="zt"><b>{e.kind === "contribution" ? (e.note ?? "Einzahlung") : "Korrektur"}</b><small>{datum(e.entry_date)}</small></span>
+                    <span className="num">{geld(e.amount)}</span>
+                    <LoeschSymbol label={`Eintrag vom ${datum(e.entry_date)} löschen`} onJa={() => aktion(async () => fondsEintragLoeschen(await db(), e.id), "Gelöscht")} />
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="hinweis">Noch nichts eingezahlt.</p>}
           </div>
-        )}
-      </div>
-    </Sheet>
+          <button className="btn justify-self-start" onClick={async () => { if (await aktion(async () => sparzielAbschliessen(await db(), z.id, heute()), "Sparziel abgeschlossen")) schliessen(); }}><Icon name="haken" />Sparziel abschliessen</button>
+          <LoeschKnopf text="Sparziel löschen" folge="Die Einträge gehen mit, Belege bleiben." onJa={async () => { if (await aktion(async () => sparzielLoeschen(await db(), z.id), "Sparziel gelöscht")) schliessen(); }} />
+        </div>
+      )}
+    </div>
   );
 }

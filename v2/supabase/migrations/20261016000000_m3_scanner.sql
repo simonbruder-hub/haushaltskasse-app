@@ -1,5 +1,5 @@
 -- Haushalt · Supabase-Migration M3 (Beleg-Scanner)
--- Erzeugt aus db/m3.sql, db/server_m3.sql – nicht von Hand ändern.
+-- Erzeugt aus db/m3.sql, db/server_m3.sql, nicht von Hand ändern.
 -- Einspielen: Supabase → SQL Editor → diesen Inhalt einfügen → Run (oder: supabase db push)
 
 

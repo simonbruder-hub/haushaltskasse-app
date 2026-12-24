@@ -1,5 +1,5 @@
 -- Haushalt · Supabase-Migration M2 (Belege und Ausgleich)
--- Erzeugt aus db/m2.sql, db/server_m2.sql – nicht von Hand ändern.
+-- Erzeugt aus db/m2.sql, db/server_m2.sql, nicht von Hand ändern.
 -- Einspielen: Supabase → SQL Editor → diesen Inhalt einfügen → Run (oder: supabase db push)
 
 

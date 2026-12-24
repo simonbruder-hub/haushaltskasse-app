@@ -1,42 +1,66 @@
 import { useQuery } from "../db/client";
 import { useHaushalt } from "../lib/haushalt";
 import { useSync } from "../lib/sync";
-import { Seite } from "../ui/kit";
-import { Icon } from "../ui/Icon";
+import { Abschnitt, Seite } from "../ui/kit";
+import { Icon, type IconName } from "../ui/Icon";
 
+/** Was als Nächstes kommt: steht schon hier, damit klar ist, was noch fehlt */
+const IN_BEARBEITUNG: [icon: IconName, titel: string, text: string][] = [
+  ["haken", "Einkaufsliste", "Von Hand eintippen und abhaken, für beide gemeinsam"],
+  ["trend_hoch", "Diagramme und Abos", "Soll und Ist pro Kategorie als Bild, alle Abos auf einen Blick"],
+];
+
+const viele = (n: number, eins: string, mehrere: string) => `${n} ${n === 1 ? eins : mehrere}`;
+
+/** Alles, was unten in der Leiste keinen Platz hat, in Gruppen */
 export function Mehr() {
   const { household, konten, personen } = useHaushalt();
   const s = useSync();
   const kat = useQuery<{ n: number; b: number }>(`select count(*)::int as n, count(distinct life_area_id)::int as b from category where household_id = $1 and archived_at is null`, [household])?.[0];
-  const echte = konten.filter((k) => k.status === "active").length;
-  const toepfe = konten.filter((k) => k.status === "virtual").length;
-  const abgleich = s.modus === "lokal" ? "Nur auf diesem Handy" : s.modus === "abgemeldet" ? "Nicht angemeldet" : s.modus === "fehler" ? "Abgleich gestört" : "Mit dem Server verbunden";
   const preise = useQuery<{ n: number; alarme: number }>(`select (select count(*) from master_product where household_id = $1 and deleted_at is null)::int as n,
       (select count(*) from v_price_alert where household_id = $1 and seen_at is null)::int as alarme`, [household])?.[0];
-  const eintraege: [string, string, string, string][] = [
-    ["budget", "zweck", "Budget und Planung", "Budgets, Fixkosten, Verträge, Sparziele, Daueraufträge, 50/30/20"],
-    ["preise", "preis", "Produkte und Preise", preise ? `${preise.n} ${preise.n === 1 ? "Produkt" : "Produkte"}${preise.alarme ? ` · ${preise.alarme} ${preise.alarme === 1 ? "Preisalarm" : "Preisalarme"}` : ""} · Preis prüfen` : ""],
-    ["konten", "konten", "Konten und Töpfe", `${echte} ${echte === 1 ? "echtes Konto" : "echte Konten"} · ${toepfe} ${toepfe === 1 ? "Topf" : "Töpfe"} vorbereitet`],
-    ["kategorien", "kategorien", "Kategorien", kat ? `${kat.n} Kategorien in ${kat.b} Lebensbereichen` : ""],
-    ["personen", "personen", "Personen", personen.filter((p) => !p.archived_at).map((p) => p.display_name).join(", ")],
-    ["einstellungen", "einstellungen", "Einstellungen", `Gerät, Abgleich, Sicherung · ${abgleich}`],
-  ];
+  const abgleich = { lokal: "nur auf diesem Gerät", abgemeldet: "nicht angemeldet", fehler: "Abgleich gestört", bereit: "Abgleich läuft", laeuft: "Abgleich läuft" }[s.modus];
+  const offene = konten.filter((k) => k.status !== "closed");
   return (
-    <Seite eyebrow="Mehr" titel="Haushalt einrichten">
-      <nav className="card list overflow-hidden" aria-label="Weitere Seiten">
-        {eintraege.map(([pfad, icon, titel, text]) => (
-          <a key={pfad} href={`#/${pfad}`} className="row no-underline text-ink">
-            <span className="k-ico k-zweck"><Icon name={icon} /></span>
-            <span className="grid flex-1 min-w-0"><b>{titel}</b><span className="text-muted text-[13px] truncate">{text}</span></span>
-            <Icon name="rechts" className="text-muted" />
-          </a>
-        ))}
+    <Seite titel="Mehr">
+      <nav className="gruppen" aria-label="Weitere Seiten">
+        <Gruppe titel="Planen" eintraege={[
+          ["budget", "budget", "Budget und Planung", "Budgets, Fixkosten, Verträge, Sparziele, Daueraufträge"],
+          ["preise", "preis", "Produkte und Preise", preise ? [viele(preise.n, "Produkt", "Produkte"), preise.alarme > 0 && viele(preise.alarme, "Preisalarm", "Preisalarme")].filter(Boolean).join(" · ") : ""],
+        ]} />
+        <Gruppe titel="Einrichten" eintraege={[
+          ["konten", "konten", "Konten und Töpfe", `${viele(offene.length, "Topf", "Töpfe")}, davon ${viele(offene.filter((k) => k.status === "active").length, "mit Konto", "mit Konto")}`],
+          ["kategorien", "kategorien", "Kategorien", kat ? `${kat.n} Kategorien in ${kat.b} Lebensbereichen` : ""],
+          ["personen", "personen", "Personen", personen.filter((p) => !p.archived_at).map((p) => p.display_name).join(", ")],
+          ["einstellungen", "einstellungen", "Einstellungen", `Scanner, Sicherung, ${abgleich}`],
+        ]} />
+        <Abschnitt titel="In Bearbeitung">
+          <ul className="list">
+            {IN_BEARBEITUNG.map(([icon, name, text]) => (
+              <li key={name} className="row"><span className="k-ico k-privat"><Icon name={icon} /></span><span className="zt"><b>{name}</b><small>{text}</small></span></li>
+            ))}
+          </ul>
+        </Abschnitt>
+        <Abschnitt titel="Frühere App">
+          <ul className="list">
+            <li><a href="../" className="row"><span className="k-ico k-privat"><Icon name="link" /></span><span className="zt"><b>Kasse unterwegs</b><small>Bleibt erreichbar, bis alles übernommen ist.</small></span><Icon name="rechts" className="text-muted" /></a></li>
+          </ul>
+        </Abschnitt>
       </nav>
-      <a href="../" className="card-flat row no-underline text-ink">
-        <span className="k-ico k-privat"><Icon name="link" /></span>
-        <span className="grid flex-1 min-w-0"><b>Kasse unterwegs</b><span className="text-muted text-[13px]">Die bisherige App bleibt erreichbar, bis alles übernommen ist.</span></span>
-        <Icon name="rechts" className="text-muted" />
-      </a>
     </Seite>
+  );
+}
+
+function Gruppe({ titel, eintraege }: { titel: string; eintraege: [pfad: string, icon: IconName, titel: string, text: string][] }) {
+  return (
+    <Abschnitt titel={titel}>
+      <ul className="list">
+        {eintraege.map(([pfad, icon, name, text]) => (
+          <li key={pfad}>
+            <a href={`#/${pfad}`} className="row"><span className="k-ico k-privat"><Icon name={icon} /></span><span className="zt"><b>{name}</b><small>{text}</small></span><Icon name="rechts" className="text-muted" /></a>
+          </li>
+        ))}
+      </ul>
+    </Abschnitt>
   );
 }
