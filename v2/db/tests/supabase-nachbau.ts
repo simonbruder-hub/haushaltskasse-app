@@ -5,7 +5,7 @@
  */
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { createHmac } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, chmodSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 
 export const PG_BIN = process.env.PG_BIN ?? "/usr/lib/postgresql/16/bin";
@@ -13,7 +13,8 @@ export const POSTGREST_BIN = process.env.POSTGREST_BIN ?? "";
 export const verfuegbar = () => existsSync(`${PG_BIN}/postgres`) && !!POSTGREST_BIN && existsSync(POSTGREST_BIN);
 
 const DIR = "/tmp/haushalt-pgtest";
-const PG_PORT = 54329, REST_PORT = 54330, PROXY_PORT = 54331;
+// Unter 32768: Darüber vergibt Linux selbst Ports für ausgehende Verbindungen, ab und zu wäre einer schon besetzt
+const PG_PORT = 25432, REST_PORT = 25433, PROXY_PORT = 25434;
 const SECRET = "test-secret-nur-fuer-den-nachbau-mindestens-32-zeichen";
 let rest: ChildProcess | null = null;
 let proxy: http.Server | null = null;
@@ -65,7 +66,12 @@ export async function starten(migrationsOrdner: string) {
   writeFileSync(`${DIR}/postgrest.conf`, [
     `db-uri = "postgres://authenticator:geheim@localhost:${PG_PORT}/haushalt"`, `db-schemas = "public"`, `db-anon-role = "anon"`,
     `jwt-secret = "${SECRET}"`, `server-port = ${REST_PORT}`, `db-pool = 4`, `log-level = "warn"`].join("\n"));
-  rest = spawn(POSTGREST_BIN, [`${DIR}/postgrest.conf`], { stdio: "ignore" });
+  const protokoll = `${DIR}/postgrest.log`, ausgabe = openSync(protokoll, "w");
+  const server = rest = spawn(POSTGREST_BIN, [`${DIR}/postgrest.conf`], { stdio: ["ignore", ausgabe, ausgabe] });
+  let grund = "keine Antwort nach 30 Sekunden";
+  let laeuft = true;
+  server.on("error", (e) => { laeuft = false; grund = e.message; });
+  server.on("exit", (code) => { laeuft = false; grund = `beendet mit Code ${code}`; });
   proxy = http.createServer((req, res) => {
     const pfad = (req.url ?? "").replace(/^\/rest\/v1/, "");
     const p = http.request({ host: "localhost", port: REST_PORT, path: pfad, method: req.method, headers: { ...req.headers, host: `localhost:${REST_PORT}` } }, (r) => {
@@ -74,12 +80,12 @@ export async function starten(migrationsOrdner: string) {
     p.on("error", () => { res.writeHead(502); res.end(); });
     req.pipe(p);
   }).listen(PROXY_PORT);
-  for (let i = 0; i < 100; i++) {
+  for (const ende = Date.now() + 30_000; laeuft && Date.now() < ende;) {
     const ok = await fetch(`http://localhost:${REST_PORT}/`).then((r) => r.ok).catch(() => false);
     if (ok) return;
     await new Promise((r) => setTimeout(r, 100));
   }
-  throw new Error("PostgREST startet nicht");
+  throw new Error(`PostgREST startet nicht: ${grund}\n${readFileSync(protokoll, "utf8").slice(-2000)}`);
 }
 
 export function sql(q: string) { return psql("haushalt", q); }
