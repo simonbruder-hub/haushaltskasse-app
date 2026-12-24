@@ -45,7 +45,8 @@ test("Einrichten, Konten, Kategorien, Kind, Neustart, offline", async ({ page, c
   await page.getByRole("dialog").getByRole("button", { name: "Kind erfassen" }).click();
   await expect(page.getByText("Topf «Mia»")).toBeVisible();
 
-  // Neu laden: alles noch da
+  // «Kind erfasst» heisst dauerhaft gespeichert: danach sofort neu laden, alles noch da
+  await expect(page.getByRole("status")).toHaveText("Kind erfasst", { timeout: 15_000 });
   await page.reload();
   await expect(page.getByText("Topf «Mia»")).toBeVisible({ timeout: 20_000 });
   await mehr(page, /^Konten und Töpfe/);

@@ -1,6 +1,6 @@
 /* ViaTempo: Tokens (Aufgabe 9, Schritt 3). Die eine Quelle für Farben, Schrift, Abstände, Radien und Bewegung.
    Seiten binden zuerst tokens.css und dann bausteine.css ein. Alle Werte mit Beispielen: /apps/stil/
-   Die Apps stellen in Schritt 8 darauf um, bis dahin nutzen sie basis.css.
+   Alle Apps stehen darauf (seit Auftrag 25, 24.12.2026).
 
    Hell und dunkel: light-dark() folgt dem Gerät; data-theme="light" oder "dark" auf <html> erzwingt eines.
    Kontraste prüft startseite/test_bau.py: Text mindestens 4.5:1, Ränder und Fokus mindestens 3:1. */

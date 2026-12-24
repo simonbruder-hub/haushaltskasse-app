@@ -61,17 +61,6 @@ html:not([data-skript]) .leiste-suche { display: none; }
 /* Strichsymbole (Lucide: 24 mal 24, Linie 2, Farbe der Schrift); die Grösse setzt der Baustein */
 .icon { flex: none; width: 20px; height: 20px; }
 
-/* Älterer Schalter mit drei Stellungen (Gerät, hell, dunkel): ein runder Knopf, das Symbol zeigt die Wahl */
-.thema-knopf { display: inline-grid; place-items: center; flex: none; width: var(--ziel); height: var(--ziel); padding: 0; border: 0;
-  border-radius: var(--radius-rund); background: transparent; color: var(--ink2); cursor: pointer;
-  transition: background-color var(--dauer-kurz), color var(--dauer-kurz), transform var(--dauer-kurz) var(--kurve-feder); }
-.thema-knopf:hover { background: var(--zone); color: var(--ink); }
-.thema-knopf:active { transform: scale(.94); }
-.thema-knopf .icon { grid-area: 1 / 1; }
-.thema-knopf .t-light, .thema-knopf .t-dark,
-:root[data-theme] .thema-knopf .t-auto { display: none; }
-:root[data-theme=light] .thema-knopf .t-light, :root[data-theme=dark] .thema-knopf .t-dark { display: block; }
-
 /* Knopf: Hauptknopf dunkel, Zweitknopf mit Rand. Pro Ansicht nur ein Hauptknopf. */
 .knopf { display: inline-flex; align-items: center; justify-content: center; gap: var(--abstand-8); min-height: var(--ziel-gross);
   padding: 0 var(--abstand-24); border: 0; border-radius: var(--radius-rund); background: var(--btn); color: var(--btn-ink);
@@ -94,6 +83,8 @@ a:active .pfeil, .zeile.offen:active .pfeil { transform: scale(.94); }
   border-radius: var(--radius-rund); background: var(--zone); color: var(--ink2);
   font: 400 var(--groesse-klein)/1.3 var(--schrift-text); letter-spacing: 0; white-space: nowrap; }
 .pille::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--punkt, var(--wald)); }
+/* «In Bearbeitung»: die App läuft, etwas folgt noch (Feld arbeit in apps.json), Punkt in Ocker */
+.p-arbeit { --punkt: light-dark(var(--app-bewerben-m), var(--app-bewerben-l)); }
 
 /* Chip: Schnellstart mit Zeichen */
 .chip { display: inline-flex; align-items: center; gap: var(--abstand-8); min-height: var(--ziel-gross); padding: 0 var(--abstand-16) 0 var(--abstand-8);
@@ -140,6 +131,7 @@ a:active .pfeil, .zeile.offen:active .pfeil { transform: scale(.94); }
 .z-name a:focus-visible { outline: none; }
 .z-name a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-m); }
 .z-kurz { max-width: 46em; color: var(--muted); }
+.z-folgt { max-width: 46em; color: var(--ink2); }
 .z-neben { display: flex; flex-wrap: wrap; gap: 0 var(--abstand-16); }
 .z-neben a { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: var(--ziel); color: var(--ink2);
   font-size: var(--groesse-fein); text-underline-offset: 3px; }

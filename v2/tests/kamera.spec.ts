@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { einrichten, fehlerSammeln, texterkennung } from "./hilfe";
@@ -15,6 +15,9 @@ test.use({
   },
 });
 
+/** Der Hinweis im Sucher. Eine Meldung der App («Haushalt eingerichtet») kann daneben noch einen Moment stehen. */
+const hinweis = (page: Page, scanner: Locator) => scanner.getByRole("status").and(page.locator(".sc-hinweis"));
+
 test("Kamera: Kanten finden, selbst auslösen, entzerren und lesen", async ({ page }) => {
   test.setTimeout(150_000);
   const fehler = fehlerSammeln(page);
@@ -25,11 +28,11 @@ test("Kamera: Kanten finden, selbst auslösen, entzerren und lesen", async ({ pa
   const scanner = page.getByRole("dialog", { name: "Beleg scannen" });
   await expect(scanner).toBeVisible();
   // Auto-Auslöser: Quittung erkannt, ruhig gehalten, aufgenommen
-  await expect(scanner.getByRole("status")).toHaveText(/Teil 1 aufgenommen/, { timeout: 30_000 });
+  await expect(hinweis(page, scanner)).toHaveText(/Teil 1 aufgenommen/, { timeout: 30_000 });
   // Dieselbe Ansicht wird nicht ein zweites Mal aufgenommen (erst wenn der nächste Teil im Bild ist)
   await page.waitForTimeout(3500);
   await expect(scanner.getByRole("button", { name: "Fertig (1)" })).toBeVisible();
-  await expect(scanner.getByRole("status")).toHaveText(/Teil 1 aufgenommen\. Nächsten Teil/);
+  await expect(hinweis(page, scanner)).toHaveText(/Teil 1 aufgenommen\. Nächsten Teil/);
   // Ecken nachträglich prüfen: der Zuschnitt zeigt die gefundenen Ecken (nicht das ganze Bild)
   await scanner.getByRole("button", { name: "Letzten Teil zuschneiden" }).click();
   const zuschnitt = page.getByRole("dialog", { name: "Zuschneiden" });
@@ -54,7 +57,7 @@ test("Kamera: zwei Teile, einer aus der Galerie zugeschnitten", async ({ page })
   await einrichten(page);
   await page.goto("./#/scan/kamera");
   const scanner = page.getByRole("dialog", { name: "Beleg scannen" });
-  await expect(scanner.getByRole("status")).toHaveText(/Teil 1 aufgenommen/, { timeout: 30_000 });
+  await expect(hinweis(page, scanner)).toHaveText(/Teil 1 aufgenommen/, { timeout: 30_000 });
   // Zweiter Teil aus der Galerie: Zuschneiden findet die Kanten selbst
   await scanner.getByLabel("Bilder aus der Galerie").setInputFiles({ name: "beleg.jpg", mimeType: "image/jpeg", buffer: readFileSync(video) });
   const zuschnitt = page.getByRole("dialog", { name: "Zuschneiden" });

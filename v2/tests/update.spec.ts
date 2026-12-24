@@ -51,6 +51,7 @@ test("Update M1 auf aktuell: Daten bleiben, Belege und Ausgleich funktionieren",
   await gruppe(page, "Was").getByRole("button", { name: "Lebensmittel" }).click();
   await page.getByRole("button", { name: /^Speichern/ }).click();
   await expect(page.getByRole("heading", { name: "Belege", exact: true })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Gespeichert", { timeout: 15_000 });
   await page.getByRole("link", { name: "Ausgleich", exact: true }).click();
   await expect(page.getByTestId("saldo-text")).toHaveText("Lea schuldet Noah");
   await expect(page.getByTestId("saldo-betrag")).toHaveText("CHF 20.00");
