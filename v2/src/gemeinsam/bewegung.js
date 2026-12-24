@@ -1,0 +1,412 @@
+/* ViaTempo: Bewegung, das Verhalten der Bausteine aus bewegung.css (Beispiele: /apps/stil/#animationen).
+   Einbinden mit defer, nach thema.js. Alles läuft über Ereignisse am Dokument, darum auch für Inhalte, die Preact oder
+   Vue erst später zeichnen. Zustände stehen in eigenen data-Attributen, die ein Framework nicht anfasst.
+   - data-umschalten: Knopf mit aria-pressed oder aria-checked wechselt beim Klick selbst (nur Seiten ohne Framework,
+     sonst führt die App den Zustand); Ereignis «umgeschaltet» mit detail.an.
+   - data-halten: gedrückt halten (Zeiger, Leertaste oder Enter) bestätigt; kurz drücken macht den Knopf scharf, ein
+     zweites Drücken bestätigt. Ereignis «bestaetigt»; den Klick selbst nicht für die Aktion nutzen.
+   - data-magnet: der Knopf folgt der Maus ein paar Pixel.
+   - data-gleiten: die Pille gleitet zum gewählten Reiter (aria-selected, aria-pressed oder aria-current). Mit einer id
+     gleitet sie auch dann, wenn die Seite die Gruppe neu zeichnet (innerHTML): von der Lage der alten Gruppe aus.
+   - data-wischen: die Karte folgt dem Zeiger und neigt sich mit der Geschwindigkeit; weit oder schnell genug fliegt sie
+     weg. Ereignis «gewischt» mit detail.richtung («links» oder «rechts»); die Pfeiltasten gehen auch.
+   - .ursprung an einem Popover oder Dialog: es öffnet sich aus dem Knopf, der es geöffnet hat, sonst aus der Mitte.
+     ViaBewegung.ursprung(panel, knopf) nennt den Knopf selbst, etwa wenn eine Suche das Panel öffnet.
+   - ViaBewegung.fortschritt(knopf) für Knöpfe mit Fortschritt, ViaBewegung.ansage(text) für Screenreader.
+   Ohne Bewegung (Einstellung des Geräts): kein Magnet, keine Neigung, Bestätigen nur mit zweimal drücken. */
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const maus = matchMedia('(hover: hover) and (pointer: fine)');
+  const HALTEN_MS = 1000;
+  const SCHARF_MS = 4000;
+  const innen = (e, wahl) => (e.target instanceof Element ? e.target.closest(wahl) : null);
+  const zahl = (x, min, max) => Math.max(min, Math.min(max, x));
+
+  /* Ansage für Screenreader: eine unsichtbare Live-Region für alle Bausteine */
+  let region = null;
+  function ansage(text) {
+    if (!region) {
+      region = document.createElement('div');
+      region.setAttribute('aria-live', 'polite');
+      region.dataset.bewegungAnsage = '';
+      region.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+      document.body.append(region);
+    }
+    region.textContent = '';
+    setTimeout(() => { region.textContent = text; }, 50);
+  }
+
+  /* Umschalten ohne Framework */
+  document.addEventListener('click', (e) => {
+    const k = innen(e, '[data-umschalten]');
+    if (!k || k.disabled) return;
+    const name = k.hasAttribute('aria-checked') ? 'aria-checked' : 'aria-pressed';
+    const an = k.getAttribute(name) !== 'true';
+    k.setAttribute(name, String(an));
+    k.dispatchEvent(new CustomEvent('umgeschaltet', { bubbles: true, detail: { an } }));
+  });
+
+  /* Halten zum Bestätigen */
+  const halten = new WeakMap();
+  const lage = (k) => {
+    if (!halten.has(k)) halten.set(k, { timer: 0, scharf: 0, eben: false });
+    return halten.get(k);
+  };
+  const zeige = (k, wert) => (wert ? k.setAttribute('data-halten-zustand', wert) : k.removeAttribute('data-halten-zustand'));
+  function entschaerfen(k) {
+    const z = lage(k);
+    clearTimeout(z.scharf);
+    z.scharf = 0;
+    if (k.getAttribute('data-halten-zustand') === 'scharf') zeige(k, '');
+  }
+  function bestaetigen(k) {
+    const z = lage(k);
+    clearTimeout(z.timer);
+    z.timer = 0;
+    entschaerfen(k);
+    zeige(k, '');
+    z.eben = true;
+    k.dispatchEvent(new CustomEvent('bestaetigt', { bubbles: true }));
+  }
+  function haltenStart(k) {
+    const z = lage(k);
+    z.eben = false;
+    if (still.matches || k.disabled || z.timer || z.scharf) return;
+    const ms = Number(k.dataset.halten) || HALTEN_MS;
+    k.style.setProperty('--halten-dauer', `${ms}ms`);
+    zeige(k, 'haelt');
+    z.timer = setTimeout(() => bestaetigen(k), ms);
+  }
+  function haltenStopp(k) {
+    const z = lage(k);
+    if (!z.timer) return;
+    clearTimeout(z.timer);
+    z.timer = 0;
+    zeige(k, '');
+  }
+  function druecken(k) {
+    const z = lage(k);
+    if (z.scharf) return bestaetigen(k);
+    zeige(k, 'scharf');
+    ansage(k.querySelector('.halten-frage')?.textContent.trim() || 'Nochmal drücken zum Bestätigen');
+    z.scharf = setTimeout(() => entschaerfen(k), SCHARF_MS);
+  }
+  let gehalten = null;
+  document.addEventListener('pointerdown', (e) => {
+    const k = innen(e, '[data-halten]');
+    if (!k || e.button !== 0 || !e.isPrimary) return;
+    gehalten = k;
+    haltenStart(k);
+  });
+  const loslassen = () => {
+    if (gehalten) haltenStopp(gehalten);
+    gehalten = null;
+  };
+  document.addEventListener('pointerup', loslassen);
+  document.addEventListener('pointercancel', loslassen);
+  document.addEventListener('pointerout', (e) => {
+    if (gehalten && e.target instanceof Node && gehalten.contains(e.target) && !gehalten.contains(e.relatedTarget)) loslassen();
+  });
+  document.addEventListener('contextmenu', (e) => { if (innen(e, '[data-halten]')) e.preventDefault(); });
+  document.addEventListener('click', (e) => {
+    const k = innen(e, '[data-halten]');
+    if (!k || k.disabled) return;
+    const z = lage(k);
+    if (z.eben) {
+      z.eben = false;
+      return;
+    }
+    druecken(k);
+  });
+  const taste = (e) => e.key === 'Enter' || e.key === ' ';
+  document.addEventListener('keydown', (e) => {
+    const k = innen(e, '[data-halten]');
+    if (!k || !taste(e)) return;
+    e.preventDefault();
+    if (!e.repeat) haltenStart(k);
+  });
+  document.addEventListener('keyup', (e) => {
+    const k = innen(e, '[data-halten]');
+    if (!k || !taste(e)) return;
+    e.preventDefault();
+    const z = lage(k);
+    if (z.eben) {
+      z.eben = false;
+      return;
+    }
+    haltenStopp(k);
+    druecken(k);
+  });
+
+  /* Magnet */
+  let magnete = [];
+  let zeiger = null;
+  let rahmen = 0;
+  const versatz = new WeakMap();
+  function magnetSetzen(k, x, y) {
+    const alt = versatz.get(k) || [0, 0];
+    if (alt[0] === x && alt[1] === y) return;
+    versatz.set(k, [x, y]);
+    k.style.setProperty('--magnet-x', `${x.toFixed(1)}px`);
+    k.style.setProperty('--magnet-y', `${y.toFixed(1)}px`);
+    if (x || y) k.setAttribute('data-magnet-zieht', '');
+    else k.removeAttribute('data-magnet-zieht');
+  }
+  function magnetZiehen() {
+    rahmen = 0;
+    for (const k of magnete) {
+      if (!zeiger) {
+        magnetSetzen(k, 0, 0);
+        continue;
+      }
+      const r = k.getBoundingClientRect();
+      const [vx, vy] = versatz.get(k) || [0, 0];
+      const dx = zeiger[0] - (r.left - vx + r.width / 2);
+      const dy = zeiger[1] - (r.top - vy + r.height / 2);
+      const rx = r.width / 2 + 40;
+      const ry = r.height / 2 + 40;
+      if (Math.abs(dx) < rx && Math.abs(dy) < ry) magnetSetzen(k, (dx / rx) * 8, (dy / ry) * 6);
+      else magnetSetzen(k, 0, 0);
+    }
+  }
+  const magnetPlanen = () => { if (!rahmen) rahmen = requestAnimationFrame(magnetZiehen); };
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || still.matches || !maus.matches || !magnete.length) return;
+    zeiger = [e.clientX, e.clientY];
+    magnetPlanen();
+  }, { passive: true });
+  document.documentElement.addEventListener('mouseleave', () => {
+    zeiger = null;
+    magnetPlanen();
+  });
+
+  /* Gleitende Pille. Eine neu gezeichnete Gruppe mit id beginnt an der letzten Lage der alten Gruppe und gleitet
+     zwei Bilder später zum gewählten Reiter. */
+  const AKTIV = ':scope > :is([aria-selected=true], [aria-pressed=true], [aria-current]:not([aria-current=false]))';
+  const lagen = new Map();
+  const wartet = new WeakSet();
+  function pille(g, [x, y, b, h]) {
+    g.style.setProperty('--gleiter-x', `${x}px`);
+    g.style.setProperty('--gleiter-y', `${y}px`);
+    g.style.setProperty('--gleiter-b', `${b}px`);
+    g.style.setProperty('--gleiter-h', `${h}px`);
+  }
+  function gleiten(g) {
+    if (!g.isConnected) return; // eine entfernte Gruppe meldet Grösse null; ihre Lage gilt nicht als letzte
+    const a = g.querySelector(AKTIV);
+    // ohne Wahl oder mit verstecktem Reiter (etwa ein Bereich ohne eigenen Platz in der Leiste) ruht die Pille unsichtbar
+    if (!a || (g.offsetWidth && !a.offsetWidth)) {
+      g.setAttribute('data-gleiter', 'leer');
+      return;
+    }
+    const neu = !['bereit', 'start'].includes(g.getAttribute('data-gleiter'));
+    if (neu) g.setAttribute('data-gleiter', 'start'); // vor dem Messen: macht die Gruppe zum Bezug der Lage
+    const lage = [a.offsetLeft, a.offsetTop, a.offsetWidth, a.offsetHeight];
+    const alt = neu && g.id ? lagen.get(g.id) : null;
+    if (g.id) lagen.set(g.id, lage);
+    if (wartet.has(g)) return;
+    if (!neu) {
+      pille(g, lage);
+      return;
+    }
+    pille(g, alt || lage);
+    if (alt) wartet.add(g);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      wartet.delete(g);
+      if (!g.isConnected) return;
+      g.setAttribute('data-gleiter', 'bereit');
+      if (alt) gleiten(g);
+    }));
+  }
+  const groesse = new ResizeObserver((liste) => {
+    for (const e of liste) {
+      const g = e.target.matches('[data-gleiten]') ? e.target : e.target.parentElement;
+      if (g?.matches('[data-gleiten]')) gleiten(g);
+    }
+  });
+
+  /* Wischen mit Neigung */
+  let wisch = null;
+  let geschoben = null;
+  function tempo(w, jetzt) {
+    const p = w.proben.filter((s) => jetzt - s.t < 100);
+    if (p.length < 2) return 0;
+    return (p[p.length - 1].x - p[0].x) / Math.max(16, p[p.length - 1].t - p[0].t);
+  }
+  function wischZeichnen() {
+    if (!wisch) return;
+    const w = wisch;
+    const ziel = still.matches ? 0 : zahl(tempo(w, performance.now()) * 12, -14, 14);
+    w.r += (ziel - w.r) * 0.25;
+    w.k.style.setProperty('--wisch-x', `${w.dx}px`);
+    w.k.style.setProperty('--wisch-r', `${w.r.toFixed(2)}deg`);
+    w.k.style.setProperty('--wisch-anteil', zahl(w.dx / (w.breite * 0.35), -1, 1).toFixed(3));
+    w.rahmen = requestAnimationFrame(wischZeichnen);
+  }
+  function wischRuhe(k) {
+    k.removeAttribute('data-wisch');
+    for (const n of ['--wisch-x', '--wisch-r', '--wisch-anteil']) k.style.removeProperty(n);
+  }
+  function wegfliegen(k, richtung) {
+    const zeichen = richtung === 'rechts' ? 1 : -1;
+    k.setAttribute('data-wisch', 'fliegt');
+    k.style.setProperty('--wisch-x', `${zeichen * (k.offsetWidth + 160) * 1.2}px`);
+    k.style.setProperty('--wisch-r', still.matches ? '0deg' : `${zeichen * 18}deg`);
+    k.style.setProperty('--wisch-anteil', String(zeichen));
+    setTimeout(() => {
+      k.dispatchEvent(new CustomEvent('gewischt', { bubbles: true, detail: { richtung } }));
+      wischRuhe(k);
+      if (still.matches) return;
+      k.setAttribute('data-wisch', 'kommt');
+      setTimeout(() => { if (k.getAttribute('data-wisch') === 'kommt') k.removeAttribute('data-wisch'); }, 340);
+    }, still.matches ? 0 : 320);
+  }
+  function zurueck(k) {
+    k.setAttribute('data-wisch', 'zurueck');
+    k.style.setProperty('--wisch-x', '0px');
+    k.style.setProperty('--wisch-r', '0deg');
+    k.style.setProperty('--wisch-anteil', '0');
+    setTimeout(() => { if (k.getAttribute('data-wisch') === 'zurueck') wischRuhe(k); }, 620);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    const k = innen(e, '[data-wischen]');
+    if (!k || !e.isPrimary || e.button !== 0 || ['fliegt', 'kommt'].includes(k.getAttribute('data-wisch'))) return;
+    const bedienen = innen(e, 'button, a, input, select, textarea, label, summary');
+    if (bedienen && bedienen !== k && k.contains(bedienen)) return;
+    wisch = { k, id: e.pointerId, x0: e.clientX, dx: 0, r: 0, breite: k.offsetWidth, proben: [{ x: e.clientX, t: e.timeStamp }], rahmen: 0 };
+    k.setPointerCapture?.(e.pointerId);
+    k.setAttribute('data-wisch', 'zieht');
+    wisch.rahmen = requestAnimationFrame(wischZeichnen);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!wisch || e.pointerId !== wisch.id) return;
+    wisch.dx = e.clientX - wisch.x0;
+    wisch.proben.push({ x: e.clientX, t: e.timeStamp });
+    if (wisch.proben.length > 30) wisch.proben.shift();
+  });
+  function wischEnde(e, abbruch) {
+    if (!wisch || e.pointerId !== wisch.id) return;
+    const w = wisch;
+    wisch = null;
+    cancelAnimationFrame(w.rahmen);
+    const v = tempo(w, e.timeStamp);
+    if (Math.abs(w.dx) > 6) geschoben = w.k;
+    const weit = Math.abs(w.dx) > w.breite * 0.35;
+    const schnell = Math.abs(v) > 0.5 && Math.sign(v) === Math.sign(w.dx) && Math.abs(w.dx) > 24;
+    if (!abbruch && (weit || schnell)) wegfliegen(w.k, w.dx > 0 ? 'rechts' : 'links');
+    else zurueck(w.k);
+  }
+  document.addEventListener('pointerup', (e) => wischEnde(e, false));
+  document.addEventListener('pointercancel', (e) => wischEnde(e, true));
+  document.addEventListener('click', (e) => {
+    if (!geschoben) return;
+    const k = geschoben;
+    geschoben = null;
+    if (e.target instanceof Node && k.contains(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  document.addEventListener('dragstart', (e) => { if (innen(e, '[data-wischen]')) e.preventDefault(); });
+  document.addEventListener('keydown', (e) => {
+    const k = e.target instanceof Element && e.target.matches('[data-wischen]') ? e.target : null;
+    if (!k || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || k.hasAttribute('data-wisch')) return;
+    e.preventDefault();
+    wegfliegen(k, e.key === 'ArrowRight' ? 'rechts' : 'links');
+  });
+
+  /* Menü aus dem Ursprung: Mitte des auslösenden Knopfs relativ zum Panel, vor dem ersten Bild gesetzt */
+  let ausloeser = null;
+  const merken = (e) => { ausloeser = innen(e, 'button, a, [role=button], [tabindex]'); };
+  document.addEventListener('pointerdown', merken, true);
+  document.addEventListener('keydown', (e) => { if (taste(e)) merken(e); }, true);
+  const ursprungPlan = new Map(); // Panel und Knopf für das nächste Bild; ein ausdrücklich genannter Knopf gewinnt
+  function ursprung(panel, quelle) {
+    const schon = ursprungPlan.has(panel);
+    ursprungPlan.set(panel, quelle || (schon ? ursprungPlan.get(panel) : ausloeser));
+    if (schon) return;
+    requestAnimationFrame(() => {
+      const knopf = ursprungPlan.get(panel);
+      ursprungPlan.delete(panel);
+      if (!knopf?.isConnected || knopf === panel || panel.contains(knopf)) {
+        panel.style.removeProperty('--ursprung-x');
+        panel.style.removeProperty('--ursprung-y');
+        return;
+      }
+      const q = knopf.getBoundingClientRect();
+      // Lage ohne Skalierung: Popover und Dialoge stehen fest im Fenster (offsetParent null), sonst über ihren offsetParent
+      const eltern = panel.offsetParent;
+      const basis = eltern ? eltern.getBoundingClientRect() : { left: 0, top: 0 };
+      const links = basis.left + (eltern ? eltern.clientLeft : 0) + panel.offsetLeft;
+      const oben = basis.top + (eltern ? eltern.clientTop : 0) + panel.offsetTop;
+      panel.style.setProperty('--ursprung-x', `${(q.left + q.width / 2 - links).toFixed(1)}px`);
+      panel.style.setProperty('--ursprung-y', `${(q.top + q.height / 2 - oben).toFixed(1)}px`);
+    });
+  }
+  document.addEventListener('beforetoggle', (e) => {
+    if (e.newState === 'open' && e.target instanceof Element && e.target.matches('.ursprung')) ursprung(e.target);
+  }, true);
+
+  /* Knopf mit Fortschritt */
+  function fortschritt(k) {
+    let timer = 0;
+    k.setAttribute('data-fortschritt', 'laeuft');
+    k.removeAttribute('data-bestimmt');
+    k.style.removeProperty('--fortschritt');
+    k.setAttribute('aria-busy', 'true');
+    k.setAttribute('aria-disabled', 'true');
+    const ende = (zustand, text, ms) => {
+      clearTimeout(timer);
+      k.setAttribute('data-fortschritt', zustand);
+      k.removeAttribute('aria-busy');
+      if (text) ansage(text);
+      timer = setTimeout(() => {
+        k.removeAttribute('data-fortschritt');
+        k.removeAttribute('data-bestimmt');
+        k.removeAttribute('aria-disabled');
+        k.style.removeProperty('--fortschritt');
+      }, ms);
+    };
+    return {
+      setze(anteil) {
+        k.setAttribute('data-bestimmt', '');
+        k.style.setProperty('--fortschritt', String(zahl(Number(anteil) || 0, 0, 1)));
+      },
+      fertig(text = 'Fertig') { ende('fertig', text, 1400); },
+      fehler(text = 'Fehlgeschlagen') { ende('fehler', text, 1800); },
+    };
+  }
+
+  /* Einrichten und neue Inhalte beobachten (Preact und Vue zeichnen nach dem Laden) */
+  const beobachtet = new WeakSet();
+  function einrichten() {
+    magnete = [...document.querySelectorAll('[data-magnet]')];
+    for (const g of document.querySelectorAll('[data-gleiten]')) {
+      if (!beobachtet.has(g)) {
+        beobachtet.add(g);
+        groesse.observe(g);
+      }
+      for (const c of g.children) groesse.observe(c);
+    }
+  }
+  let geplant = 0;
+  new MutationObserver((liste) => {
+    for (const m of liste) {
+      if (m.type !== 'attributes') continue;
+      const ziel = m.target;
+      if (m.attributeName === 'open') {
+        if (ziel.matches('dialog.ursprung') && ziel.open) ursprung(ziel);
+      } else if (ziel.parentElement?.matches('[data-gleiten]')) {
+        gleiten(ziel.parentElement);
+      }
+    }
+    if (!geplant) geplant = requestAnimationFrame(() => { geplant = 0; einrichten(); });
+  }).observe(document.documentElement, {
+    subtree: true, childList: true, attributes: true,
+    attributeFilter: ['aria-selected', 'aria-pressed', 'aria-current', 'data-gleiten', 'data-magnet', 'open'],
+  });
+  einrichten();
+  document.fonts?.ready.then(() => { for (const g of document.querySelectorAll('[data-gleiten]')) gleiten(g); });
+
+  window.ViaBewegung = { ansage, fortschritt, ursprung };
+})();

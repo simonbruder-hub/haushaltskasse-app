@@ -1,0 +1,70 @@
+/* Kamera für Belege, Zuschneiden und Strichcode (aus «Kasse unterwegs»): Vollbild und immer dunkel, weil das Bild der
+   Kamera darunter liegt. color-scheme stellt dafür alle Farben der Tokens auf ihre dunkle Fassung. Das helle Grün
+   zeigt «erkannt», die Kamera zeichnet damit auch den Rahmen um die Quittung (Kamera.tsx, Zuschneiden.tsx). */
+.vollbild { color-scheme: dark; position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0;
+  background: #0B0F0C; color: var(--ink); --gap: #0B0F0C; --glas: rgb(15 20 17 / .62); --erkannt: #5CF0A8; overscroll-behavior: contain; touch-action: none; }
+.vollbild[open] { display: grid; }
+
+.scanner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scanner .ueber { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scanner .blitz { position: absolute; inset: 0; background: #FFFFFF; opacity: 0; pointer-events: none; }
+.scanner .blitz.an { animation: blitz .35s ease-out; }
+@keyframes blitz { 0% { opacity: .85; } 100% { opacity: 0; } }
+
+.sc-oben { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: var(--abstand-12); padding: calc(var(--abstand-12) + env(safe-area-inset-top, 0px)) var(--abstand-16) var(--abstand-12); }
+.sc-platz { flex: none; width: var(--ziel); }
+.sc-rund { display: grid; place-items: center; flex: none; width: var(--ziel); height: var(--ziel); padding: 0; border: 0; border-radius: 50%; background: var(--glas); color: var(--ink); cursor: pointer; }
+.sc-rund.gross { position: relative; width: 56px; height: 56px; }
+.sc-rund[aria-pressed=true] { background: #FFD34D; color: #1B1300; }
+.sc-rund:has(input:focus-visible) { outline: 3px solid var(--akzent); outline-offset: 3px; }
+.sc-hinweis { max-width: 46ch; padding: var(--abstand-8) var(--abstand-16); border-radius: var(--radius-l); background: var(--glas); font-size: var(--groesse-fein); font-weight: 700; line-height: 1.35; text-align: center; }
+.sc-hinweis.ok { background: #14543B; }
+.sc-hinweis.fehler { background: #7C221B; }
+
+.sc-unten { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: var(--abstand-16); padding: var(--abstand-32) var(--abstand-16) calc(var(--abstand-16) + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgb(11 15 12 / .82) 32%); }
+.sc-leiste { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--abstand-8); max-width: 100%; }
+.sc-pill { display: inline-flex; align-items: center; gap: var(--abstand-8); min-height: 48px; padding: 0 var(--abstand-16); border: 0; border-radius: var(--radius-rund); background: var(--glas); color: var(--ink); font-size: var(--groesse-fein); cursor: pointer; }
+.sc-pill[aria-pressed=true] { background: var(--btn); color: var(--btn-ink); }
+.vollbild .seg { background: var(--glas); }
+.zuschnitt .seg { background: var(--zone); }
+.sc-knoepfe { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; max-width: 480px; }
+.sc-knoepfe > :first-child { justify-self: start; }
+.sc-ausloeser { position: relative; width: 80px; height: 80px; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 5px rgb(255 255 255 / .3); cursor: pointer; transition: transform var(--dauer-kurz) var(--kurve-feder); }
+.sc-ausloeser:active { transform: scale(.95); }
+.sc-ausloeser:disabled { opacity: .35; }
+.sc-ring { position: absolute; inset: -6px; width: 92px; height: 92px; rotate: -90deg; }
+.sc-ring circle { fill: none; stroke-width: 5; }
+.sc-ring .bg { stroke: transparent; }
+.sc-ring .fg { stroke: var(--erkannt); stroke-linecap: round; transition: stroke-dashoffset .12s linear; }
+.sc-fertig { min-height: 48px; padding: 0 var(--abstand-16); border: 0; border-radius: var(--radius-rund); background: var(--btn); color: var(--btn-ink); font-size: var(--groesse-fein); font-weight: 700; cursor: pointer; }
+.sc-fertig:disabled { opacity: .45; }
+.sc-thumbs { display: flex; min-height: var(--ziel); align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.sc-thumbs img { width: 32px; height: 42px; margin-left: -10px; object-fit: cover; border: 2px solid #FFFFFF; border-radius: 6px; }
+.sc-thumbs img:first-child { margin-left: 0; }
+.sc-tipp { margin: 0; color: var(--ink2); font-size: var(--groesse-klein); text-align: center; }
+.sc-formular { display: grid; gap: var(--abstand-12); width: 100%; max-width: 420px; }
+
+/* Während der Beleg gelesen wird, wandert eine Linie darüber */
+.lese-bild { position: relative; overflow: hidden; border-radius: var(--radius-m); }
+.lese-bild img { max-height: 46dvh; }
+.lese-bild::after { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--akzent); animation: lesen 1.8s var(--kurve-sanft) infinite alternate; }
+@keyframes lesen { to { top: calc(100% - 3px); } }
+
+.ean-rahmen { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.ean-rahmen span { width: min(78vw, 360px); height: min(36vw, 170px); border: 3px solid #FFFFFF; border-radius: 18px; box-shadow: 0 0 0 100vmax rgb(8 14 10 / .45); }
+
+.zuschnitt { grid-template-rows: auto minmax(0, 1fr) auto; }
+.zs-oben { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--abstand-8) + env(safe-area-inset-top, 0px)) var(--abstand-16) var(--abstand-8); }
+.zs-buehne { position: relative; overflow: hidden; }
+.zs-bild { position: absolute; border-radius: 4px; }
+.zs-ecke, .zs-kante { position: absolute; translate: -50% -50%; touch-action: none; cursor: grab; }
+.zs-ecke { width: 48px; height: 48px; border-radius: 50%; }
+.zs-ecke:focus-visible { border-radius: 50%; outline-offset: -6px; }
+.zs-ecke::after { content: ""; position: absolute; inset: 13px; border: 3px solid var(--erkannt); border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 6px rgb(0 0 0 / .5); }
+.zs-kante { width: 44px; height: 44px; }
+.zs-kante::after { content: ""; position: absolute; inset: 18px 12px; border-radius: 4px; background: var(--erkannt); box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
+.zs-kante:is([data-k="1"], [data-k="3"])::after { inset: 12px 18px; }
+.lupe { position: absolute; width: 110px; height: 110px; border: 3px solid #FFFFFF; border-radius: 50%; background: #000000; box-shadow: 0 4px 16px rgb(0 0 0 / .6); pointer-events: none; }
+.zs-unten { display: grid; justify-items: center; gap: var(--abstand-16); padding: var(--abstand-16) var(--abstand-16) calc(var(--abstand-16) + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
+.zs-unten .btn-big { width: 100%; max-width: 420px; }
+.zs-tipp { margin: 0; color: var(--ink2); font-size: var(--groesse-klein); text-align: center; }

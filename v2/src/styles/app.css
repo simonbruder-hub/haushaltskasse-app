@@ -1,0 +1,28 @@
+/* Haushalt: Farben, Schrift, Kopf und Bewegung kommen aus ViaTempo (src/gemeinsam, eine Kopie, siehe
+   scripts/gemeinsam.mjs). Hier steht nur, was die App selbst braucht. Alles liegt in Ebenen, damit Tailwind-Klassen an
+   einer einzelnen Stelle übersteuern können. */
+@import "tailwindcss";
+@import "../gemeinsam/tokens.css" layer(base);
+@import "../gemeinsam/bausteine.css" layer(base);
+@import "./farben.css" layer(base);
+@import "../gemeinsam/bewegung.css" layer(components);
+@import "./grundlage.css" layer(components);
+@import "./rahmen.css" layer(components);
+@import "./scanner.css" layer(components);
+@source not "../gemeinsam";
+
+/* Namen für Tailwind: Farben und Schriftgrössen aus den Tokens, dazu keine festen Werte im Code */
+@theme inline {
+  --color-bg: var(--bg); --color-zone: var(--zone); --color-tint: var(--tint);
+  --color-ink: var(--ink); --color-ink2: var(--ink2); --color-muted: var(--muted);
+  --color-line: var(--line); --color-line2: var(--line2);
+  --color-akzent: var(--akzent); --color-rot: var(--rot); --color-gut: var(--gut); --color-warn: var(--warn);
+  --font-titel: var(--schrift-titel); --font-mono: var(--schrift-mono);
+  --text-klein: var(--groesse-klein); --text-klein--line-height: 1.4;
+  --text-fein: var(--groesse-fein); --text-fein--line-height: 1.45;
+  --text-text: var(--groesse-text); --text-text--line-height: 1.5;
+  --text-name: var(--groesse-name); --text-name--line-height: 1.25;
+  --text-t4: var(--groesse-t4); --text-t4--line-height: 1.15;
+  --text-t3: var(--groesse-t3); --text-t3--line-height: 1.06;
+  --text-t2: var(--groesse-t2); --text-t2--line-height: 1.02;
+}

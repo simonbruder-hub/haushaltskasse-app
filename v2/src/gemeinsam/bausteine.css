@@ -1,0 +1,237 @@
+/* ViaTempo: Bausteine (Aufgabe 9, Schritt 3). Braucht gemeinsam/tokens.css davor. Beispiele: /apps/stil/
+   Nur Werte aus den Tokens; neue Bausteine zuerst hier und auf der Stilseite (startseite/stil.py) ergänzen. */
+
+/* Grundlage */
+*, *::before, *::after { box-sizing: border-box; }
+* { min-width: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: var(--groesse-text)/1.55 var(--schrift-text); overflow-x: clip; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--schrift-titel); font-weight: 400; line-height: 1.06; letter-spacing: -.015em; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--wald); outline-offset: 3px; border-radius: var(--radius-s); }
+.wrap { max-width: var(--max); margin-inline: auto; padding-inline: var(--pad); }
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.zahl { font-variant-numeric: tabular-nums; }
+
+/* Sprunglink für die Tastatur, sichtbar erst mit Fokus */
+.sprung { position: absolute; left: var(--abstand-16); top: var(--abstand-16); z-index: 20; padding: var(--abstand-12) var(--abstand-16);
+  border-radius: var(--radius-s); background: var(--btn); color: var(--btn-ink); font-weight: 700; transform: translateY(-200%); }
+.sprung:focus-visible { transform: none; }
+
+/* Leiste: der Kopf der Seite schwebt oben, der Inhalt läuft darunter durch. Höchstens fünf Teile: Marke, Suche,
+   Schalter hell und dunkel, «Alle Apps» (Menü aus gemeinsam/menue.js). Ihr Platz samt Abständen steht in --leiste,
+   Sprungziele halten ihn frei. Die Ränder liegen so, dass das Zeichen über dem Rand des Inhalts steht. */
+.leiste { --innen: var(--abstand-16); position: sticky; top: var(--abstand-8); z-index: 10; display: flex; align-items: center; gap: var(--abstand-8);
+  width: calc(min(100%, var(--max)) - 2 * (var(--pad) - var(--innen))); height: 56px; margin: var(--abstand-8) auto; padding: 0 6px 0 var(--innen);
+  border-radius: var(--radius-l); background: color-mix(in srgb, var(--bg) 84%, transparent); box-shadow: 0 0 0 1px var(--line);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+html:has(.leiste) { scroll-padding-top: var(--leiste); }
+.marke { display: inline-flex; align-items: center; gap: var(--abstand-12); margin-right: auto; text-decoration: none;
+  font: 500 22px/1 var(--schrift-titel); letter-spacing: -.03em; }
+.marke .ic { width: 36px; height: 36px; }
+.leiste-knopf { display: inline-flex; align-items: center; justify-content: center; gap: var(--abstand-8); flex: none; min-width: var(--ziel); min-height: var(--ziel);
+  padding: 0 var(--abstand-16) 0 var(--abstand-12); border-radius: var(--radius-rund); background: var(--zone); color: var(--ink); font-size: var(--groesse-fein); text-decoration: none;
+  transition: background-color var(--dauer-kurz), color var(--dauer-kurz), transform var(--dauer-kurz) var(--kurve-feder); }
+.leiste-knopf:hover { background: var(--tint); }
+.leiste-knopf:active { transform: scale(.97); }
+.leiste-knopf[data-alle-apps-offen] { background: var(--btn); color: var(--btn-ink); }
+.leiste-knopf kbd { margin-left: var(--abstand-8); padding: 0 6px; border: 1px solid var(--line2); border-radius: var(--radius-s); color: var(--muted);
+  font: var(--groesse-klein)/1.5 var(--schrift-text); }
+@media (max-width: 760px) {
+  .leiste { --innen: var(--abstand-12); gap: var(--abstand-4); }
+  .leiste-suche { display: none; }
+  .leiste-knopf { padding: 0; }
+  .leiste-knopf span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+html:not([data-skript]) .leiste-suche { display: none; }
+@media (prefers-reduced-transparency: reduce) { .leiste { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* Bilder in zwei Fassungen: nur-hell und nur-dunkel */
+.nur-dunkel { display: none; }
+:root[data-theme=dark] .nur-hell { display: none; }
+:root[data-theme=dark] .nur-dunkel { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .nur-hell { display: none; }
+  :root:not([data-theme=light]) .nur-dunkel { display: block; }
+}
+
+/* Strichsymbole (Lucide: 24 mal 24, Linie 2, Farbe der Schrift); die Grösse setzt der Baustein */
+.icon { flex: none; width: 20px; height: 20px; }
+
+/* Älterer Schalter mit drei Stellungen (Gerät, hell, dunkel): ein runder Knopf, das Symbol zeigt die Wahl */
+.thema-knopf { display: inline-grid; place-items: center; flex: none; width: var(--ziel); height: var(--ziel); padding: 0; border: 0;
+  border-radius: var(--radius-rund); background: transparent; color: var(--ink2); cursor: pointer;
+  transition: background-color var(--dauer-kurz), color var(--dauer-kurz), transform var(--dauer-kurz) var(--kurve-feder); }
+.thema-knopf:hover { background: var(--zone); color: var(--ink); }
+.thema-knopf:active { transform: scale(.94); }
+.thema-knopf .icon { grid-area: 1 / 1; }
+.thema-knopf .t-light, .thema-knopf .t-dark,
+:root[data-theme] .thema-knopf .t-auto { display: none; }
+:root[data-theme=light] .thema-knopf .t-light, :root[data-theme=dark] .thema-knopf .t-dark { display: block; }
+
+/* Knopf: Hauptknopf dunkel, Zweitknopf mit Rand. Pro Ansicht nur ein Hauptknopf. */
+.knopf { display: inline-flex; align-items: center; justify-content: center; gap: var(--abstand-8); min-height: var(--ziel-gross);
+  padding: 0 var(--abstand-24); border: 0; border-radius: var(--radius-rund); background: var(--btn); color: var(--btn-ink);
+  font-weight: 700; text-decoration: none; cursor: pointer;
+  transition: transform var(--dauer-kurz) var(--kurve-feder), background-color var(--dauer-kurz), box-shadow var(--dauer-kurz); }
+.knopf:active { transform: scale(.97); }
+.knopf.zweit { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line2); }
+.knopf.zweit:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+
+/* Runder Pfeilknopf am Ende einer Zeile */
+.pfeil { display: grid; place-items: center; flex: none; width: var(--ziel); height: var(--ziel); border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--line2); color: var(--ink);
+  transition: background-color var(--dauer-kurz), color var(--dauer-kurz), transform var(--dauer-kurz) var(--kurve-feder); }
+.pfeil .icon { width: 20px; height: 20px; }
+a:hover .pfeil, .zeile.offen:hover .pfeil { background: var(--btn); color: var(--btn-ink); box-shadow: none; }
+a:active .pfeil, .zeile.offen:active .pfeil { transform: scale(.94); }
+
+/* Pille: Etikett mit Punkt in der Farbe der App (--punkt) */
+.pille { display: inline-flex; align-items: center; gap: var(--abstand-8); padding: var(--abstand-4) var(--abstand-12);
+  border-radius: var(--radius-rund); background: var(--zone); color: var(--ink2);
+  font: 400 var(--groesse-klein)/1.3 var(--schrift-text); letter-spacing: 0; white-space: nowrap; }
+.pille::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--punkt, var(--wald)); }
+
+/* Chip: Schnellstart mit Zeichen */
+.chip { display: inline-flex; align-items: center; gap: var(--abstand-8); min-height: var(--ziel-gross); padding: 0 var(--abstand-16) 0 var(--abstand-8);
+  border-radius: var(--radius-rund); background: var(--zone); --gap: var(--zone); color: var(--ink); text-decoration: none; white-space: nowrap;
+  transition: transform var(--dauer-kurz) var(--kurve-feder), background-color var(--dauer-kurz); }
+.chip .ic { width: 32px; height: 32px; }
+.chip:hover { background: var(--tint); --gap: var(--tint); }
+.chip:active { transform: scale(.97); }
+
+/* Suche: Feld mit Lupe; die Taste / springt hinein */
+.suche { position: relative; }
+.suche > .icon { position: absolute; left: var(--abstand-24); top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.suche input { width: 100%; min-height: 56px; padding: 0 var(--abstand-48) 0 56px; border: 1.5px solid var(--line2); border-radius: var(--radius-rund);
+  background: var(--bg); color: var(--ink); font-size: var(--groesse-lead); }
+.suche input::placeholder { color: var(--muted); opacity: 1; }
+.suche input:focus-visible { outline-offset: 2px; border-color: var(--wald); border-radius: var(--radius-rund); }
+.suche input::-webkit-search-cancel-button { display: none; }
+.suche kbd { position: absolute; right: var(--abstand-16); top: 50%; transform: translateY(-50%); min-width: 28px; padding: 0 var(--abstand-8);
+  border: 1px solid var(--line2); border-radius: var(--radius-s); color: var(--muted); font: var(--groesse-klein)/1.6 var(--schrift-text); text-align: center; }
+
+/* Filter: Umschalter als Pillen, aria-pressed zeigt die Wahl */
+.filter { display: flex; flex-wrap: wrap; gap: var(--abstand-8); }
+.filter button { display: inline-flex; align-items: center; gap: var(--abstand-8); min-height: var(--ziel); padding: 0 var(--abstand-16);
+  border: 0; border-radius: var(--radius-rund); background: transparent; color: var(--ink2); font-size: var(--groesse-fein); cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px var(--line2);
+  transition: background-color var(--dauer-kurz), color var(--dauer-kurz), transform var(--dauer-kurz) var(--kurve-feder); }
+.filter button:hover { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); }
+.filter button:active { transform: scale(.97); }
+.filter button[aria-pressed=true] { background: var(--btn); color: var(--btn-ink); box-shadow: none; }
+.filter .icon { width: 16px; height: 16px; }
+
+/* Liste: Zeilen mit Trennlinie statt Karten; der Link im Namen macht die ganze Zeile klickbar */
+.liste { display: grid; margin: 0; padding: 0; list-style: none; }
+.liste > li { position: relative; }
+.liste > li::before { content: ""; position: absolute; inset: auto var(--abstand-16) 0; height: 1px; background: var(--line); }
+.zeile { display: flex; align-items: center; gap: clamp(var(--abstand-16), 2vw, var(--abstand-24)); padding: var(--abstand-16);
+  margin-inline: calc(-1 * var(--abstand-16)); border-radius: var(--radius-m); transition: background-color var(--dauer-kurz); }
+.zeile.offen:hover { background: var(--zone); --gap: var(--zone); }
+.zeile:has(.z-name a:focus-visible) { outline: 3px solid var(--wald); outline-offset: 2px; }
+.z-text { flex: 1; display: grid; gap: var(--abstand-4); }
+.z-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-4) var(--abstand-12); margin: 0;
+  font: 500 var(--groesse-name)/1.25 var(--schrift-titel); letter-spacing: -.01em; }
+.z-name a { text-decoration: none; }
+.z-name a:focus-visible { outline: none; }
+.z-name a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-m); }
+.z-kurz { max-width: 46em; color: var(--muted); }
+.z-neben { display: flex; flex-wrap: wrap; gap: 0 var(--abstand-16); }
+.z-neben a { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: var(--ziel); color: var(--ink2);
+  font-size: var(--groesse-fein); text-underline-offset: 3px; }
+.z-neben a:hover { color: var(--ink); }
+
+/* Zeichen der Apps (Familie aus gemeinsam/logo): i-<app> setzt die Farben, im Dunkeln tauschen dunkel und hell */
+.ic { flex: none; width: 48px; height: 48px; }
+.i-via { --app-d: var(--app-via-d); --app-m: var(--app-via-m); --app-l: var(--app-via-l); }
+.i-taktwerk { --app-d: var(--app-taktwerk-d); --app-m: var(--app-taktwerk-m); --app-l: var(--app-taktwerk-l); }
+.i-lernlabor { --app-d: var(--app-lernlabor-d); --app-m: var(--app-lernlabor-m); --app-l: var(--app-lernlabor-l); }
+.i-kochbuch { --app-d: var(--app-kochbuch-d); --app-m: var(--app-kochbuch-m); --app-l: var(--app-kochbuch-l); }
+.i-haushalt { --app-d: var(--app-haushalt-d); --app-m: var(--app-haushalt-m); --app-l: var(--app-haushalt-l); }
+.i-lohnrechner { --app-d: var(--app-lohnrechner-d); --app-m: var(--app-lohnrechner-m); --app-l: var(--app-lohnrechner-l); }
+.i-bewerben { --app-d: var(--app-bewerben-d); --app-m: var(--app-bewerben-m); --app-l: var(--app-bewerben-l); }
+.i-lernen { --app-d: var(--app-lernen-d); --app-m: var(--app-lernen-m); --app-l: var(--app-lernen-l); }
+.i-sprachen { --app-d: var(--app-sprachen-d); --app-m: var(--app-sprachen-m); --app-l: var(--app-sprachen-l); }
+.i-planer { --app-d: var(--app-planer-d); --app-m: var(--app-planer-m); --app-l: var(--app-planer-l); }
+.i-studyhub { --app-d: var(--app-studyhub-d); --app-m: var(--app-studyhub-m); --app-l: var(--app-studyhub-l); }
+.i-spiele { --app-d: var(--app-spiele-d); --app-m: var(--app-spiele-m); --app-l: var(--app-spiele-l); }
+.i-via, .i-taktwerk, .i-lernlabor, .i-kochbuch, .i-haushalt, .i-lohnrechner, .i-bewerben, .i-lernen, .i-sprachen, .i-planer, .i-studyhub, .i-spiele {
+  --d: light-dark(var(--app-d), var(--app-l));
+  --m: var(--app-m);
+  --l: light-dark(var(--app-l), color-mix(in srgb, var(--app-l), #FFFFFF 50%));
+  --punkt: light-dark(var(--app-m), var(--app-l)); }
+
+/* Leerer Zustand: Bild, kurzer Satz, ein Vorschlag für den nächsten Schritt */
+.leer { display: grid; justify-items: center; gap: var(--abstand-8); padding: var(--abstand-48) 0 var(--abstand-8); text-align: center; }
+.leer[hidden] { display: none; }
+.leer > svg { width: 128px; height: 128px; }
+.leer b { font: 400 var(--groesse-t4)/1.2 var(--schrift-titel); }
+.leer p { color: var(--muted); }
+
+/* Glas: Wert auf einem dunklen Bild */
+.glas { display: flex; justify-content: space-between; align-items: center; gap: var(--abstand-12); min-height: var(--ziel-gross);
+  padding: 0 var(--abstand-16); border: 1px solid rgb(255 255 255 / .16); border-radius: var(--radius-m);
+  background: rgb(14 30 21 / .84); color: #F4F7F4; font-size: var(--groesse-fein);
+  backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+.glas b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Schau: Bildschirmfoto in einem Handy, feine Linien führen zu Etiketten daneben; jede ist ein Link in die Funktion.
+   Steht auf einer dunklen Fläche, die Höhe setzt --schau-hoehe, die Farbe die Klasse i-<app>. Alle Masse folgen aus
+   der Höhe des Bildes (--bh), darum stimmen die Linien in jeder Grösse; --hoch lässt oben und unten Platz für
+   Etiketten knapp ausserhalb des Bildes (--h von -60 bis 1045). Lage in Promille des Bildes: --x und --y das
+   Ziel, --h die Höhe der Etikette. Die Linie ist der Rand eines Kastens zwischen Ziel und Etikette: links und oben,
+   mit .tief (die Etikette liegt unter dem Ziel) links und unten. */
+.schau { --wald: #7CC795; display: grid; place-items: center; height: var(--schau-hoehe, 480px); container-type: size; }
+.schau-bild { --rahmen: 8px; --luft: 28px; --platz: 176px; --hoch: calc(90cqh - 44px);
+  --bh: min(var(--hoch), calc((100cqw - var(--platz) - var(--luft) - 64px) * 779 / 360));
+  --bb: calc(var(--bh) * 360 / 779); --ab: calc(var(--bb) + var(--rahmen) + var(--luft));
+  position: relative; width: calc(var(--ab) + var(--rahmen) + var(--platz)); height: calc(var(--bh) + 2 * var(--rahmen)); }
+.geraet { width: calc(var(--bb) + 2 * var(--rahmen)); height: 100%; padding: var(--rahmen); border-radius: 32px; background: #0B0F0D;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 32px 64px -28px rgb(0 0 0 / .7); }
+.geraet picture { display: contents; }
+.geraet img { width: 100%; height: 100%; border-radius: 24px; }
+.etiketten { position: absolute; left: var(--rahmen); top: var(--rahmen); margin: 0; padding: 0; list-style: none; }
+.etiketten li { --dy: calc((var(--y) - var(--h)) / 1000 * var(--bh)); --strich: calc(var(--ab) - var(--x) / 1000 * var(--bb));
+  position: absolute; left: var(--ab); top: calc(var(--h) / 1000 * var(--bh)); width: max-content; max-width: var(--platz); translate: 0 -50%; }
+.etiketten a { position: relative; z-index: 1; display: flex; align-items: center; min-height: 36px; padding: 6px var(--abstand-12); border-radius: var(--radius-s);
+  background: var(--app-l); color: #141A16; font: 700 var(--groesse-fein)/1.2 var(--schrift-text); text-decoration: none;
+  transition: background-color var(--dauer-kurz), transform var(--dauer-kurz) var(--kurve-feder), opacity var(--dauer-mittel); }
+.etiketten a::before { content: ""; position: absolute; inset: -4px; }
+.etiketten a:hover { background: #FFFFFF; }
+.etiketten a:active { transform: scale(.97); }
+.etiketten li::before { content: ""; position: absolute; right: 100%; top: 50%; width: var(--strich); height: var(--dy);
+  border: 0 solid var(--app-l); border-width: 1.5px 0 0 1.5px; border-top-left-radius: 10px; pointer-events: none;
+  filter: drop-shadow(0 0 1px #0B0F0D) drop-shadow(0 0 .5px #0B0F0D); clip-path: inset(-8px); }
+.etiketten .tief::before { top: auto; bottom: 50%; height: calc(-1 * var(--dy)); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 10px; }
+.etiketten li::after { content: ""; position: absolute; left: calc(-1 * var(--strich) - 5px); top: calc(50% + var(--dy) - 5px); width: 11px; height: 11px;
+  border-radius: 50%; background: var(--app-l); box-shadow: 0 0 0 3px rgb(11 15 13 / .72); pointer-events: none;
+  transition: transform var(--dauer-mittel) var(--kurve-feder); }
+.etiketten li:hover::after, .etiketten li:focus-within::after { transform: scale(1.35); }
+@container (max-width: 420px) {
+  .schau-bild { --rahmen: 6px; --luft: var(--abstand-12); --platz: calc(100cqw - var(--bb) - 48px);
+    --bh: clamp(232px, calc((100cqw - 196px) * 779 / 360), var(--hoch)); }
+  .geraet { border-radius: 24px; }
+  .geraet img { border-radius: 18px; }
+  .etiketten a { padding-inline: 10px; font-size: 15px; }
+}
+/* Auftritt: Punkt, Linie, Etikette nacheinander. Die Klasse .wartet setzt das Skript der Seite, bis das Bild zu sehen
+   ist; ohne Skript und ohne Bewegung ist alles sofort da. */
+@media (prefers-reduced-motion: no-preference) {
+  .etiketten li::before { transition: clip-path .45s var(--kurve-sanft) calc(var(--k, 0) * 140ms + 160ms); }
+  .etiketten li::after { transition-delay: calc(var(--k, 0) * 140ms); }
+  .schau:not(.wartet) .etiketten li:hover::after { transition-delay: 0s; }
+  .wartet .etiketten li::before { clip-path: inset(-8px 100% -8px -8px); }
+  .wartet .etiketten li::after { transform: scale(0); }
+  .wartet .etiketten a { opacity: 0; transform: translateX(-8px); }
+  .etiketten a { transition-delay: 0s, 0s, calc(var(--k, 0) * 140ms + 420ms); }
+}
+
+/* Bewegung: weich scrollen; ohne Bewegung (Einstellung des Geräts) keine Übergänge und Animationen */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
