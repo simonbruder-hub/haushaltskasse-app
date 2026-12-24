@@ -1,4 +1,4 @@
-# Übergabe · Stand 20. Oktober 2026
+# Übergabe · Stand 24. Dezember 2026
 
 Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der neuen App «Haushalt», wie wir arbeiten, was beim Bauen schon schiefging und was als Nächstes ansteht.
 
@@ -6,8 +6,9 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 
 - **Veröffentlicht:** https://simonbruder-hub.github.io/haushaltskasse-app/neu/ (Branch `main`, GitHub Pages).
 - **Fertig:** M1 Fundament, M2 Belege und Ausgleich, M3 Beleg-Scanner (mit Live-Dokumentscanner, ähnlichen Kürzeln, Kosten pro Scan), M4 Produkte und Preise, M5 Budget und Konten. Was die Module können, steht in `v2/README.md`.
-- **Bewusst nicht gebaut:** M6 (QR-Rechnungen, Garantien, Einkaufsliste) und M7 (Übernahme alter Daten). Simon will zuerst eine laufende App; beides ist optional (siehe §6). Nur auf Wunsch angehen.
-- **Nutzung:** Zurzeit nur Simon, auf seinem Handy. Eliana ist als Person angelegt; er erfasst auch Belege, die sie bezahlt hat. Alles ist für zwei Handys und später ein gemeinsames Konto vorbereitet.
+- **Ausbau in drei Schritten (OK von Simon am 24.12.2026):** 1. Fehler und Aussehen wie ViaTempo, 2. Einkaufsliste von Hand, für beide gemeinsam, 3. Budget mit Soll, Ist, Rest, Ampel, Diagrammen und Abo-Tracker. Je ein Pull Request.
+- **Bewusst nicht gebaut:** der Rest von M6 (QR-Rechnungen, Garantien) und M7 (Übernahme alter Daten). Simon will zuerst eine laufende App; beides ist optional (siehe §6). Nur auf Wunsch angehen.
+- **Nutzung:** Zurzeit nur Simon, auf seinem Handy. Die zweite Person ist angelegt; er erfasst auch Belege, die sie bezahlt hat. Alles ist für zwei Geräte und später ein gemeinsames Konto vorbereitet.
 - **Offen bei Simon:**
   - Supabase (Entscheid 05.11.2026): gemeinsames Projekt mit Taktwerk, eine Anmeldung für beide Apps. Auf der Website verbindet sich die App von selbst damit (`src/lib/supabase.ts`, `GEMEINSAM`); lokal und in den Tests bleibt sie ohne Verbindung. Einrichtung (nur eure Adressen, Migrationen bis `…_m5_budget.sql`) im Repo `apps`, `konten/README.md`. Das bisherige Haushalt-Projekt hatte keine echten Daten und wird danach gelöscht.
   - Ob er einen Anthropic-API-Schlüssel für die KI-Erkennung eingetragen hat, wissen wir auch nicht.
@@ -21,14 +22,14 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 | Supabase | `supabase/migrations/*.sql`, erzeugt mit `npm run migration` aus `scripts/migration.mjs` |
 | Abgleich | `src/sync/engine.ts`, `src/sync/remote-supabase.ts`, `src/lib/sync.ts` |
 | Abfragen und Speichern | `src/db/client.ts` (`useQuery`, `useLiveQuery`, `sichern`), `src/db/worker.ts` |
-| Belege und Ausgleich | `src/lib/belege.ts`, `src/lib/belegliste.ts`, `src/lib/auswahl.ts` |
+| Belege und Ausgleich | `src/lib/belege.ts`, `src/lib/belegliste.ts`, `src/lib/auswahl.ts`, `src/lib/aufteilung.ts` (Vorschau «Wer trägt was», rechnet wie `recompute_allocations()`) |
 | Scanner | `src/scan/` (`ki.ts`, `schema.ts`, `pruefen.ts`, `entwurf.ts`, `ocr.ts`, `bild.ts`, `dateien.ts`, `einstellung.ts`), Prompt und Schema in `docs/scanner/` |
 | Dokumentscanner | `src/scan/dokument/` (`bild.js` aus der alten App, `kanten.worker.ts`, `Kamera.tsx`, `Zuschneiden.tsx`, `seite.ts`) |
 | Budget und Planung | `db/m5.sql`, `src/lib/budget.ts`, `src/budget/` (Budgets, Fixkosten, Sparziele, Dauerauftraege, Analyse, bausteine), Seite `src/pages/Budget.tsx` (Route `#/budget/<reiter>`) |
 | Produkte und Preise | `db/m4.sql`, `src/produkte/` (`strichcode.ts`, `EanScanner.tsx`, `off.ts`, `menge.ts`, `ean.ts`), `src/lib/preise.ts`, `src/ui/Preise.tsx` |
 | Seiten | `src/pages/` (Uebersicht, Erfassen, Scannen, Belege, BelegDetail, Ausgleich, Mehr, Konten, Kategorien, Personen, Einstellungen, Preise, Produkt, PreisPruefen, Budget) |
-| Gestaltung | `src/styles.css` (Tokens, eigene Klassen in `@layer`), `src/ui/kit.tsx`, `src/ui/Icon.tsx` |
-| Tests | `db/tests/*.test.ts` und `src/**/*.test.ts` (Vitest), `tests/*.spec.ts` (Playwright), Testvideos für die künstliche Kamera in `tests/fixtures/` |
+| Gestaltung | `src/gemeinsam/` (Kopien aus ViaTempo, nie von Hand ändern: `npm run gemeinsam`), `src/styles/` (`app.css` lädt alles, `farben.css`, `grundlage.css` Bausteine, `rahmen.css` Kopf, Leiste und Spalten, `scanner.css`), `src/ui/kit.tsx`, `src/ui/Shell.tsx`, `src/ui/symbole.ts` (Zeichen aus Lucide, erzeugt) |
+| Tests | `db/tests/*.test.ts` und `src/**/*.test.ts` (Vitest), `tests/*.spec.ts` (Playwright, Gemeinsames in `tests/hilfe.ts`), Testvideos für die künstliche Kamera in `tests/fixtures/`. Namen und Beträge sind erfunden (Noah und Lea) |
 
 ## 3. Befehle
 
@@ -43,17 +44,19 @@ export CHROMIUM=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux/chrome | head -
 
 npx tsc --noEmit          # Typen
 npx vite build            # Build nach ../neu (inkl. sw.js mit Syntaxprüfung)
-npx vitest run            # 106 Datenbank-, Scanner-, Preis-, Budget- und Abgleichstests
-npx playwright test       # 14 Browser-Tests (braucht den Build)
+npx vitest run            # Datenbank, Scanner, Preise, Budget, Abgleich, Kontrast der Farben, Schreibweise
+npx playwright test       # Browser-Tests (brauchen den Build), schneller mit --workers 3 --trace off
 npm run migration         # Supabase-Migrationen aus db/*.sql neu erzeugen
+npm run gemeinsam         # Aussehen und Menü aus ViaTempo: VIATEMPO=<Ordner apps des gemeinsamen Repos>, LUCIDE=<lucide-static>
+npm run icons             # App-Icons (braucht CHROMIUM)
 ```
 
 **Veröffentlichen:**
-1. Auf einem Branch arbeiten (z. B. `wip-m5`; in Claude-Code-Sitzungen gibt die Sitzung den Branch vor).
-2. Alles grün → `git checkout main && git merge --ff-only wip-m5 && git push origin main`.
-3. Den Deploy prüfen: GitHub Actions, Workflow «pages build and deployment». github.io selbst ist aus der Cloud-Umgebung nicht erreichbar.
+1. Auf einem Branch arbeiten (in Claude-Code-Sitzungen gibt die Sitzung den Branch vor) und einen Pull Request öffnen.
+2. `.github/workflows/haushalt.yml` prüft ihn: Typen, alle Tests samt Abgleich gegen ein nachgebautes Supabase, und ob der Build in `neu/` zum Quelltext passt. In der Cloud-Umgebung selbst darf PostgREST nicht laufen, diese Tests sind dort übersprungen.
+3. Mergen erst nach Simons OK: `main` ist sofort die Website. Den Deploy prüfen: GitHub Actions, Workflow «pages build and deployment».
 
-Der Build in `neu/` wird mit eingecheckt.
+Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build`.
 
 ## 4. Neue Datenbank-Version (Checkliste)
 
@@ -61,12 +64,15 @@ Der Build in `neu/` wird mit eingecheckt.
 2. In `server_mN.sql` `app_schema_version()` auf N setzen.
 3. Abgleich: `sync_tables()` vollständig neu definieren, Eltern vor Kindern. Neue Tabellen brauchen `household_id`, `updated_at` und einen `t_touch`-Trigger.
 4. Werden Zeilen evtl. auf zwei Handys offline angelegt und haben einen Eindeutigkeitsschlüssel, dann feste IDs verwenden: `stabile_id('art', …)`.
-5. In `src/db/migrations.ts` eintragen, außerdem in `scripts/migration.mjs` (dann `npm run migration`) und in `db/tests/hilfe.ts` (`server()`).
+5. In `src/db/migrations.ts` eintragen, ausserdem in `scripts/migration.mjs` (dann `npm run migration`) und in `db/tests/hilfe.ts` (`server()`).
 6. Tests ergänzen. Den Update-Test (`tests/update.spec.ts`) um die vorherige veröffentlichte Version erweitern.
+7. Im gemeinsamen Repo `konten/README.md` die neue Datei nennen: Simon führt sie im SQL-Editor von Supabase aus.
 
 ## 5. Stolpersteine, die schon passiert sind
 
-- **CSS:** Eigene Regeln müssen in `@layer base` bzw. `@layer components` stehen. Sonst übersteuern sie Tailwind-Klassen, etwa die Textfarbe auf Knöpfen.
+- **CSS:** Eigene Regeln müssen in `@layer base` bzw. `@layer components` stehen, auch die geholten aus ViaTempo (`app.css` lädt sie mit `layer(base)`). Sonst übersteuern sie Tailwind-Klassen, etwa die Textfarbe auf Knöpfen.
+- **Klebende Knöpfe:** `position: sticky` in einem Grid bewegt sich nur in der eigenen Zelle. Formulare mit «Speichern» am unteren Rand brauchen darum die Klasse `formular` (Reihe untereinander am Handy).
+- **Zurück:** `src/lib/router.ts` merkt sich die Lage jeder Seite im Verlauf. Eine neue Seite beginnt oben; nachgestellt wird höchstens eine Sekunde lang, weil sich die Seiten erst nach den Abfragen füllen.
 - **Live-Abfragen von PGlite sind langsam,** etwa 0,2 s pro Abfrage, nacheinander ausgeführt. Seiten verwenden `useQuery`, das bei jeder Änderung über ein gemeinsames Signal neu lädt. `useLiveQuery` nur für `_sync_state` und `_outbox` verwenden.
 - **Speichern:**
   - `relaxedDurability` hält die Abfragen schnell.
@@ -96,7 +102,9 @@ Der Build in `neu/` wird mit eingecheckt.
 
 ## 6. Nächste Schritte
 
-**Simons Haltung:** Er braucht eine laufende App, alles andere ist Zusatz. Wenig Tokens verbrauchen, keine Workflows oder Agenten ohne Bedarf, kurz antworten. Vor jedem Modul den Plan zeigen und auf OK warten (CLAUDE.md).
+**Simons Haltung:** Er braucht eine laufende App, alles andere ist Zusatz. Wenig Tokens verbrauchen, keine Agenten ohne Bedarf, kurz antworten. Vor jedem Modul den Plan zeigen und auf OK warten (CLAUDE.md).
+
+**Später gewünscht** (Simon, 23.12.2026): Wassertrink-Tracker, Hobby- und Sport-Tracker, erweiterter Terminplaner, Designs nach Jahreszeit. Erst nach den drei Schritten.
 
 **Zuerst, braucht Simon (kein Code):**
 - **Supabase:** das gemeinsame Projekt nach `konten/README.md` im Repo `apps` einrichten (Zugang, Migrationen bis `…_m5_budget.sql`), dann auf dem Handy anmelden: der Haushalt wird hochgeladen. Bis dahin nennt die App die fehlenden Dateien und speichert nur auf dem Handy.
@@ -130,4 +138,4 @@ Der Build in `neu/` wird mit eingecheckt.
 
 Neuen Chat in Claude Code mit dem Repository **simonbruder-hub/haushaltskasse-app** starten und schreiben:
 
-> Wir entwickeln die Haushalts-App weiter (neue App in `v2/`, veröffentlicht unter https://simonbruder-hub.github.io/haushaltskasse-app/neu/). Lies zuerst `CLAUDE.md`, `v2/docs/UEBERGABE.md` und `v2/README.md`. M1–M5 sind fertig, M6 und M7 sind bewusst offen. Ich möchte [z. B. M6 «Rechnungen und Planung» / einen Fehler beheben / etwas Neues]. Zeig mir zuerst kurz den Plan und warte auf mein OK. Verbrauche möglichst wenig Tokens.
+> Wir entwickeln die Haushalts-App weiter (neue App in `v2/`, veröffentlicht unter https://simonbruder-hub.github.io/haushaltskasse-app/neu/). Lies zuerst `CLAUDE.md`, `v2/docs/UEBERGABE.md` und `v2/README.md`. Ich möchte [einen Fehler beheben / etwas Neues]. Zeig mir zuerst kurz den Plan und warte auf mein OK. Verbrauche möglichst wenig Tokens.

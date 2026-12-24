@@ -5,7 +5,8 @@ Zwei Apps in einem Repository. GitHub Pages veröffentlicht den Branch `main`.
 - **Alte App «Kasse unterwegs»** im Wurzelordner (Vanilla-JS: `index.html`, `bon.js`, `ocr/` …).
   - Nicht kaputt machen: Die neue App lädt `../ocr/` und `../bon.js` für die Offline-Texterkennung.
   - Ihr `sw.js` ignoriert `/neu/` und `/v2/`.
-- **Neue App «Haushalt»** in `v2/` (Vite, React, TypeScript, Tailwind 4, PGlite, eigener Abgleich mit Supabase).
+- **Neue App «Haushalt»** in `v2/` (Vite, React, TypeScript, Tailwind 4, PGlite, eigener Abgleich mit Supabase), Teil von ViaTempo (https://simonbruder-hub.github.io/apps/).
+  - Aussehen, Bewegungen und das Menü «Alle Apps» kommen von dort: `src/gemeinsam/` nie von Hand ändern, `npm run gemeinsam` holt den neuen Stand.
   - Der Build landet in `neu/` und wird mit eingecheckt.
   - Veröffentlicht unter https://simonbruder-hub.github.io/haushaltskasse-app/neu/
 
@@ -13,15 +14,16 @@ Zuerst lesen: `v2/docs/UEBERGABE.md` (Stand, Befehle, Stolpersteine, offene Punk
 
 ## Arbeitsweise
 
-- **Sprache:** Mit Simon auf Deutsch in Schweizer Schreibweise («ss» statt «ß»). Beträge in CHF.
+- **Sprache:** Deutsch, kein scharfes S (immer «ss»), keine Gedankenstriche, auch in Code, Commits und PRs (`src/schreibregeln.test.ts` prüft das). Beträge in CHF.
+- **Öffentliches Repo:** keine echten Beträge, Löhne oder Namen, auch nicht in Tests, Bildern, Commits und PRs. Die Tests nutzen Noah und Lea.
 - **Ablauf pro Modul:** zuerst den Plan zeigen, auf ein kurzes OK warten, dann umsetzen.
-- **Tokens sparen:** Simon will eine laufende App, alles andere ist Zusatz. Kurz antworten, keine Agenten oder Workflows ohne Bedarf, Tests nur am Modulende. M6 und M7 sind optional und nur auf Wunsch.
-- **Stand:** M1–M5 fertig und veröffentlicht. Wo es weitergeht, steht in `v2/docs/UEBERGABE.md` §6.
-- **Branches:** auf einem Branch arbeiten (`wip-mN`). Wenn alles grün ist, `main` per Fast-Forward nachziehen und pushen. Das ist die Veröffentlichung.
+- **Tokens sparen:** Simon will eine laufende App, alles andere ist Zusatz. Kurz antworten, keine Agenten ohne Bedarf, Tests nur am Modulende. QR-Rechnungen, Garantien und M7 sind optional und nur auf Wunsch.
+- **Stand:** steht in `v2/docs/UEBERGABE.md` §1, wo es weitergeht in §6.
+- **Ablauf:** eigener Branch und Pull Request, die Prüfung auf GitHub (`haushalt.yml`) grün machen. Mergen erst nach Simons OK: `main` ist sofort die Website.
 - **Deploy prüfen:** über GitHub Actions, Workflow «pages build and deployment».
 - **Vor jedem Push in `v2/`:**
   - `npx tsc --noEmit`
-  - `npx vite build`
+  - `npx vite build` (der Build in `neu/` gehört in den Commit)
   - `npx vitest run`
   - `npx playwright test`
 
