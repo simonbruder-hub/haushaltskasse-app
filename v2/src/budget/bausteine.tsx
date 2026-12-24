@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useQuery } from "../db/client";
 import { geld } from "../lib/format";
+import type { Ampel } from "../lib/planung";
 import type { Konto } from "../lib/data";
 import { useHaushalt } from "../lib/haushalt";
 import { Avatar, farbe, Schalter } from "../ui/kit";
-import { Icon } from "../ui/Icon";
+import { Icon, type IconName } from "../ui/Icon";
 
 /** Kleine Bausteine für die Budget-Seiten */
 
@@ -77,9 +78,20 @@ export function useBereiche() {
 export const Haken = ({ label, wert, onChange, hinweis }: { label: string; wert: boolean; onChange: (b: boolean) => void; hinweis?: ReactNode }) =>
   <Schalter titel={label} an={wert} onChange={onChange} text={hinweis} />;
 
-/** Tempo eines Budgets über den ganzen Monat: Text, Farbe des Balkens, Schild */
-export const TEMPO: Record<string, [string, "gut" | "warn" | "schlecht", string]> = {
-  on_track: ["Monat auf Kurs", "gut", "schild-ok"],
-  warning: ["Monat wird knapp", "warn", "schild-warn"],
-  over: ["Budget überschritten", "schlecht", "schild-crit"],
+/** Ampel am Rest eines Budgets (lib/planung.ts): Wort, Symbol und Farbe; für vergangene Monate «eingehalten» */
+export const AMPEL: Record<Ampel, [text: string, vorbei: string, icon: IconName, farbe: string]> = {
+  gut: ["auf Kurs", "eingehalten", "gut", "text-gut"],
+  knapp: ["wird knapp", "eingehalten", "knapp", "text-warn"],
+  drueber: ["überzogen", "überzogen", "drueber", "text-rot"],
 };
+
+/** Rest eines Budgets mit der Ampel: der grosse Betrag und darunter in Worten, wie es steht */
+export function Rest({ rest, stand, vorbei }: { rest: number; stand: Ampel; vorbei?: boolean }) {
+  const [text, danach, icon, farbe] = AMPEL[stand];
+  return (
+    <span className="zahl">
+      <span className={`betrag text-t4 ${stand === "drueber" ? "text-rot" : ""}`}>{geld(rest)}</span>
+      <small className="ampel"><span className={farbe}><Icon name={icon} /></span>Rest, {vorbei ? danach : text}</small>
+    </span>
+  );
+}

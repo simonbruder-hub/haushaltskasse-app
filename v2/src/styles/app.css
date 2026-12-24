@@ -8,6 +8,7 @@
 @import "../gemeinsam/bewegung.css" layer(components);
 @import "./grundlage.css" layer(components);
 @import "./rahmen.css" layer(components);
+@import "./diagramme.css" layer(components);
 @import "./scanner.css" layer(components);
 @source not "../gemeinsam";
 

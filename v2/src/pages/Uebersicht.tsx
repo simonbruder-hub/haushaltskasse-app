@@ -10,7 +10,8 @@ import { BelegEintrag } from "./Belege";
 import { EinkaufKarte } from "./Einkauf";
 import { SALDO_SQL, schuld } from "./Ausgleich";
 import { ALARM_SQL, alarmText, type Alarm } from "../lib/preise";
-import { Heute, TEMPO } from "../budget/bausteine";
+import { AMPEL, Heute } from "../budget/bausteine";
+import { ampel, imMonat } from "../lib/planung";
 import { FRIST } from "../budget/Fixkosten";
 
 /** Übersicht: links der Stand (wer schuldet wem, was ist heute noch da), rechts was zuletzt geschah.
@@ -74,12 +75,12 @@ function AusgleichKarte() {
 /** Budget heute und Kündigungsfristen: nur sichtbar, wenn es etwas zu sagen gibt (eine Abfrage) */
 function PlanungKarte() {
   const { household, ich } = useHaushalt();
-  const z = useQuery<{ typ: "budget" | "vertrag"; titel: string; wert: string | null; status: string; datum: string | null; tage: number | null }>(
-    `select 'budget' as typ, b.name as titel, s.left_today::text as wert, s.pace as status, null::text as datum, null::int as tage
+  const z = useQuery<{ typ: "budget" | "vertrag"; titel: string; wert: string | null; soll: string | null; ist: string | null; status: string | null; datum: string | null; tage: number | null }>(
+    `select 'budget' as typ, b.name as titel, s.left_today::text as wert, s.available::text as soll, s.month_spent::text as ist, null as status, null::text as datum, s.remaining_days as tage
        from budget_status($1, $2) s join variable_budget b on b.id = s.budget_id where b.scope = 'person' and b.person_id = $3
      union all
-     select 'vertrag', d.name, null, d.status, d.cancellation_deadline::text, d.days_left from vertrags_fristen($1, $2) d where d.status in ('remind', 'last_chance', 'missed')
-      order by 1, 4`, [household, heute(), ich]);
+     select 'vertrag', d.name, null, null, null, d.status, d.cancellation_deadline::text, d.days_left from vertrags_fristen($1, $2) d where d.status in ('remind', 'last_chance', 'missed')
+      order by 1, 6, 2`, [household, heute(), ich]);
   if (!z?.length) return null;
   const budgets = z.filter((x) => x.typ === "budget"), vertraege = z.filter((x) => x.typ === "vertrag");
   return (
@@ -89,7 +90,7 @@ function PlanungKarte() {
           <ul className="list">
             {budgets.map((b) => (
               <li key={b.titel} className="row">
-                <span className="zt"><b>{b.titel}</b><small>{TEMPO[b.status]?.[0]}</small></span>
+                <span className="zt"><b>{b.titel}</b><small>{AMPEL[ampel(Number(b.soll), Number(b.ist), b.tage ?? 0, imMonat(heute()).tage)][0]}</small></span>
                 <Heute wert={Number(b.wert)} />
               </li>
             ))}
@@ -103,7 +104,7 @@ function PlanungKarte() {
               <li key={v.titel}>
                 <a href="#/budget/fixkosten" className="row">
                   <span className="zt"><b>{v.titel}</b><small>{v.status === "missed" ? "Kündigungsfrist verpasst" : `kündigen bis ${v.datum ? kurzDatum(v.datum) : ""}`}</small></span>
-                  <span className={`schild ${FRIST[v.status]?.[1] ?? ""}`}>{FRIST[v.status]?.[0]}</span>
+                  <span className={`schild ${FRIST[v.status ?? ""]?.[1] ?? ""}`}>{FRIST[v.status ?? ""]?.[0]}</span>
                 </a>
               </li>
             ))}
@@ -163,7 +164,7 @@ function DieserMonat() {
   const summe = toepfe.reduce((s, x) => s + x.betrag, 0);
   const max = Math.max(...toepfe.map((x) => x.betrag), 1);
   return (
-    <Abschnitt titel={monatName(t.slice(0, 7))} text={`${anzahl} ${anzahl === 1 ? "Beleg" : "Belege"}`} aktion={<p className="betrag text-t4">CHF {geld(summe)}</p>}>
+    <Abschnitt titel={monatName(t.slice(0, 7))} text={`${anzahl} ${anzahl === 1 ? "Beleg" : "Belege"}`} aktion={<span className="betrag text-t4">CHF {geld(summe)}</span>}>
       <ul className="grid gap-4 m-0 p-0 list-none">
         {toepfe.map((x) => {
           const o = opts.find((y) => y.id === x.topf) ?? konten.filter((k) => k.id === x.topf).map((k) => ({ label: k.name, kind: k.kind }))[0];

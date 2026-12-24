@@ -1,0 +1,96 @@
+/* Diagramme (ui/Diagramme.tsx) und die Seiten darum. Ausgegebenes ist kräftig, das Soll blass; Farbe tragen nur die Ampel und
+   die Kurve. Striche und Lücken haben 2 Pixel, die Grundlinie ist gerade, das Ende eines Balkens leicht gerundet. */
+.werkzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--abstand-12) var(--abstand-8); }
+.monat-wahl { display: flex; align-items: center; margin-inline: -12px; }
+.monat-wahl > b { min-width: 8.75em; text-align: center; }
+.umbrechen { white-space: normal; line-height: 1.06; }
+.ampel { display: inline-flex; align-items: center; gap: 4px; }
+.ampel > span { display: inline-flex; }
+.ampel .icon { width: 16px; height: 16px; }
+
+/* Soll und Ist als Balken: --soll und --ist als Anteil der ganzen Breite, --strich als Marke */
+.soll-ist { position: relative; display: block; width: 100%; height: 12px; }
+.soll-ist > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px 4px 4px 2px; }
+.soll-ist > .soll { width: calc(var(--soll) * 100%); background: var(--line); }
+.soll-ist > .ist { width: calc(var(--ist) * 100%); background: var(--ink2); transition: width var(--dauer-mittel) var(--kurve-sanft); }
+.soll-ist > .grenze { left: calc(var(--soll) * 100% - 1px); width: 2px; border-radius: 0; background: var(--bg); }
+.soll-ist > .strich { inset-block: -4px; left: clamp(0px, calc(var(--strich) * 100% - 1px), calc(100% - 2px)); width: 2px; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--bg); }
+@media (forced-colors: active) { .soll-ist > .ist, .saeule > i { background: CanvasText; } .soll-ist > .soll { outline: 1px solid CanvasText; } }
+
+/* Zeile eines Budgets: am Handy steht der Balken unter Name und Rest, am Laptop dazwischen */
+.budget-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--abstand-12) var(--abstand-16); padding-block: var(--abstand-16); }
+.budget-balken { grid-column: 1 / -1; display: grid; gap: var(--abstand-8); }
+.budget-fuss { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--abstand-16); color: var(--ink2); font-size: var(--groesse-klein); line-height: 1.4; }
+.budget-fuss .num { white-space: normal; }
+@media (min-width: 900px) {
+  .budget-zeile { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) minmax(170px, 2fr); column-gap: var(--abstand-32); }
+  .budget-balken { grid-column: 2; grid-row: 1; }
+}
+.budget-stand { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--abstand-16); }
+.budget-stand > .zahl { justify-items: start; text-align: start; }
+
+/* Ranglisten: Bereiche und Abos */
+.rangliste { display: grid; gap: var(--abstand-16); margin: 0; padding: 0; list-style: none; }
+.rangliste > li { display: grid; gap: var(--abstand-8); }
+.rang-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: var(--abstand-16); font-size: var(--groesse-fein); }
+.rang-kopf > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.abo-zeile { display: grid; gap: var(--abstand-8); padding-block: var(--abstand-16); }
+
+/* Säulen pro Monat, jede ein Knopf */
+.saeulen-bild { display: grid; gap: var(--abstand-12); margin: 0; }
+.saeulen-bild figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--abstand-16); font-size: var(--groesse-fein); }
+.saeulen { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 72px); }
+.saeulen > button { display: grid; gap: var(--abstand-4); padding: 0; border: 0; border-radius: var(--radius-s, 8px); background: none; color: var(--muted); cursor: pointer; }
+.saeulen > button[aria-pressed=true] { color: var(--ink); }
+.saeulen small { font-size: var(--groesse-klein); line-height: 1.6; }
+.saeulen > button[aria-pressed=true] small { font-weight: 700; }
+.saeule { position: relative; display: block; height: 140px; border-bottom: 1px solid var(--line2); }
+.saeule > i { position: absolute; bottom: 0; left: 50%; width: 24px; height: calc(var(--ist) * 100%); translate: -50%; border-radius: 4px 4px 0 0; background: var(--line2); transition: background-color var(--dauer-kurz); }
+.saeulen > button[aria-pressed=true] .saeule > i { background: var(--ink2); }
+.saeule > u { position: absolute; bottom: calc(var(--soll) * 100% - 1px); left: 50%; width: 36px; height: 2px; translate: -50%; background: var(--ink); box-shadow: 0 0 0 1.5px var(--bg); }
+
+/* Kurve über Monate. Die Zeichnung streckt sich, Striche und Schrift bleiben gleich gross */
+.kurve-bild { --achse: 72px; display: grid; gap: var(--abstand-8); margin: 0; }
+.legende { display: flex; flex-wrap: wrap; gap: var(--abstand-4) var(--abstand-24); color: var(--ink2); font-size: var(--groesse-klein); }
+.legende > span { display: inline-flex; align-items: center; gap: var(--abstand-8); }
+.legende i { width: 20px; height: 3px; border-radius: 2px; background: var(--akzent); }
+.legende i.neben { background: var(--line2); }
+.kurve { position: relative; height: 240px; margin: var(--abstand-8) 6px 0 var(--achse); touch-action: pan-y; cursor: crosshair; }
+.kurve > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kurve path { fill: none; stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.kurve path.haupt { stroke: var(--akzent); }
+.kurve path.neben { stroke: var(--line2); stroke-width: 2px; }
+.kurve path.flaeche { fill: var(--akzent); opacity: .1; stroke: none; }
+.gitter { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+.gitter > small { position: absolute; right: calc(100% + 8px); translate: 0 -50%; color: var(--muted); font-size: var(--groesse-klein); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.kurve .messpunkt { position: absolute; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%; background: var(--akzent); box-shadow: 0 0 0 2px var(--bg); }
+.kurve .messpunkt.null { background: var(--rot); }
+.ablesen { position: absolute; inset-block: 0; width: 0; pointer-events: none; }
+.ablesen::before { content: ""; position: absolute; inset-block: 0; left: -.5px; width: 1px; background: var(--line2); }
+.ablesen .messpunkt { left: 0; }
+.blase { position: absolute; z-index: 1; top: 0; left: 10px; display: grid; width: max-content; padding: var(--abstand-8) var(--abstand-12); border-radius: var(--radius-m); background: var(--btn); color: var(--btn-ink); font-size: var(--groesse-fein); line-height: 1.35; white-space: nowrap; }
+.links > .blase { right: 10px; left: auto; }
+.blase small { font-size: var(--groesse-klein); }
+.kurve > .ablesen-tasten { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.kurve:has(.ablesen-tasten:focus-visible) { outline: 3px solid var(--akzent); outline-offset: 6px; border-radius: 4px; }
+.kurve-achse { position: relative; height: 20px; margin: 0 6px 0 var(--achse); color: var(--muted); font-size: var(--groesse-klein); font-variant-numeric: tabular-nums; }
+.kurve-achse > small { position: absolute; translate: -50%; font-size: inherit; line-height: 1.4; }
+
+/* Regler: Zahl und Schieber für denselben Wert */
+.regler, .regler-fest { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 0 var(--abstand-16); }
+.regler > label, .regler-fest > span { color: var(--ink2); font-size: var(--groesse-fein); font-weight: 700; line-height: 1.3; }
+.regler > .input { text-align: right; }
+.regler > small, .regler-fest > small { grid-column: 1 / -1; color: var(--muted); font-size: var(--groesse-klein); line-height: 1.4; }
+.regler-fest > b { text-align: right; }
+.regler-fest { row-gap: var(--abstand-4); }
+.regler > input[type=range] { grid-column: 1 / -1; appearance: none; width: 100%; height: var(--ziel); margin: 0; border-radius: var(--radius-rund); cursor: pointer; touch-action: pan-y;
+  background: linear-gradient(var(--ink2) 0 0) 0 50% / calc(12px + var(--anteil) * (100% - 24px)) 6px no-repeat, linear-gradient(var(--line) 0 0) 0 50% / 100% 6px no-repeat; }
+.regler > input[type=range]::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--btn); box-shadow: 0 0 0 3px var(--bg); transition: transform var(--dauer-kurz) var(--kurve-feder); }
+.regler > input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--btn); box-shadow: 0 0 0 3px var(--bg); }
+.regler > input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.regler > input[type=range]:focus-visible { outline-offset: -3px; border-radius: var(--radius-rund); }
+
+/* Aufklappen: dieselben Zahlen als Tabelle */
+.als-tabelle > summary { display: inline-flex; align-items: center; min-height: var(--ziel); color: var(--ink2); font-size: var(--groesse-fein); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line2); cursor: pointer; }
+.als-tabelle > summary:hover { color: var(--ink); }
+.als-tabelle > summary::-webkit-details-marker { display: none; }

@@ -45,6 +45,7 @@
 /* Knopf oder Link neben der Überschrift macht die Zeile nicht höher: so stehen die Überschriften zweier Spalten gleich */
 .abschnitt-kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-16); }
 .abschnitt-kopf > :is(.btn, .icon-btn, .textlink) { flex: none; margin-block: -10px; }
+.abschnitt-kopf > .betrag { flex: none; }
 .abschnitt-kopf h2 { font-size: var(--groesse-t4); }
 .abschnitt-kopf p { max-width: 60ch; margin-top: var(--abstand-4); color: var(--muted); font-size: var(--groesse-fein); line-height: 1.45; }
 

@@ -41,7 +41,7 @@ test("Budget, Fixkost, Dauerauftrag anlegen; Karte auf der Übersicht", async ({
   await expect(page.getByTestId("dauer-summe")).toContainText("500.00");
 
   // 50/30/20 zeigt ohne Lohn den Hinweis, die Übersicht die Budget-Karte
-  await page.getByRole("button", { name: "50/30/20", exact: true }).click();
+  await page.getByRole("button", { name: "Auswertung", exact: true }).click();
   await expect(page.getByRole("link", { name: "Lohn eintragen" }).first()).toBeVisible();
   await page.goto("./#/");
   await expect(page.getByTestId("planung-karte")).toContainText("Lebensmittel Noah");

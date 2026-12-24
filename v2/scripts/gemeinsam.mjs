@@ -34,6 +34,7 @@ const SYMBOLE = {
   kamera: "camera", geschenk: "gift", bild: "image", licht: "flashlight", blitzauto: "zap", drehen: "rotate-cw", zauber: "wand-sparkles",
   rahmen: "scan", zuschneiden: "crop", strichcode: "barcode", preis: "badge-percent", alarm: "bell",
   einkauf: "shopping-basket", teilen: "share-2", trend_hoch: "trending-up", trend_runter: "trending-down", sonne: "sun", mond: "moon", alle_apps: "layout-grid", wiederkehrend: "repeat", vertrag: "file-text",
+  gut: "circle-check", knapp: "triangle-alert", drueber: "octagon-alert", tabelle: "table-2", zurueck: "undo-2",
 };
 const lucide = process.env.LUCIDE && join(process.env.LUCIDE, "icons");
 if (lucide) {
