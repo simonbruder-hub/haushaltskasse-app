@@ -83,9 +83,10 @@ test("Einkaufsliste: eintippen, einfügen, abhaken, ändern, aufräumen, auch oh
 test("Am Laptop: Wagen in der rechten Spalte, der Fokus bleibt beim Abhaken in der Liste, der Kopf hat Platz", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "de-CH" })).newPage();
   await einrichten(page);
-  for (const width of [900, 1060, 1200, 1280]) {
+  // Neben den Reitern bleibt überall etwas Luft, Schriften laufen nicht auf jedem System gleich breit
+  for (const width of [900, 1119, 1120, 1199, 1200, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    expect(await page.locator("#kopf-reiter").evaluate((n) => n.scrollWidth - n.clientWidth), `Reiter bei ${width} Pixel`).toBeLessThanOrEqual(0);
+    expect((await page.locator(".kopf-luft").boundingBox())!.width, `Luft im Kopf bei ${width} Pixel`).toBeGreaterThan(4);
   }
   await page.getByRole("link", { name: "Einkauf", exact: true }).click();
   await eintippen(page, "Milch", "Brot", "Eier");

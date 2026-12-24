@@ -10,7 +10,7 @@
   --d: light-dark(var(--app-haushalt-d), var(--app-haushalt-l)); --m: var(--app-haushalt-m); --l: light-dark(var(--app-haushalt-l), color-mix(in srgb, var(--app-haushalt-l), #FFFFFF 50%)); }
 .kopf-luft { flex: 1; }
 .kopf-reiter { display: flex; }
-.kopf-reiter .reiter { flex: none; display: inline-flex; align-items: center; min-height: var(--ziel); padding: 0 12px; border-radius: var(--radius-rund); color: var(--ink2); font-size: var(--groesse-fein); white-space: nowrap; text-decoration: none; transition: color var(--dauer-kurz); }
+.kopf-reiter .reiter { flex: none; display: inline-flex; align-items: center; min-height: var(--ziel); padding: 0 10px; border-radius: var(--radius-rund); color: var(--ink2); font-size: var(--groesse-fein); white-space: nowrap; text-decoration: none; transition: color var(--dauer-kurz); }
 .kopf-reiter .reiter:hover { color: var(--ink); }
 .kopf-reiter .reiter[aria-current] { background: var(--btn); color: var(--btn-ink); }
 .kopf-reiter .icon { display: none; }
@@ -70,12 +70,11 @@
 @media (min-width: 900px) { .speichern { position: static; margin: 0; padding: 0; box-shadow: none; } }
 
 .fussleiste { display: none; }
-@media (max-width: 1279px) { .kopf-reiter .reiter { padding: 0 10px; } }
 @media (max-width: 1199px) {
   .kopf .alle-apps { padding: 0; background: transparent; }
   .kopf .alle-apps span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (max-width: 1059px) {
+@media (max-width: 1119px) {
   .kopf .marke > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .kopf { gap: var(--abstand-4); }
   .kopf .marke { margin-right: 0; }
