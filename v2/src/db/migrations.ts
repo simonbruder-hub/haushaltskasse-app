@@ -9,6 +9,8 @@ import m4 from "../../db/m4.sql?raw";
 import clientM4 from "../../db/client_m4.sql?raw";
 import m5 from "../../db/m5.sql?raw";
 import clientM5 from "../../db/client_m5.sql?raw";
+import m6 from "../../db/m6.sql?raw";
+import clientM6 from "../../db/client_m6.sql?raw";
 import type { Db } from "./types";
 
 /** Datenbank im Browser. Jede Version läuft genau einmal, in einer Transaktion. */
@@ -18,6 +20,7 @@ export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
   { version: 3, name: "M3 Beleg-Scanner", sql: [m3, clientM3].join("\n") },
   { version: 4, name: "M4 Produkte und Preise", sql: [m4, clientM4].join("\n") },
   { version: 5, name: "M5 Budget und Konten", sql: [m5, clientM5].join("\n") },
+  { version: 6, name: "M6 Einkaufsliste", sql: [m6, clientM6].join("\n") },
 ];
 
 export async function schemaVersion(db: Db): Promise<number> {

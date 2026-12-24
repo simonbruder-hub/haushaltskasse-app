@@ -9,7 +9,8 @@ import type { Remote } from "./types";
  * Pull: Pro Tabelle alle Zeilen mit updated_at > Cursor (Server-Zeit, mit Überlappung), dann das Löschprotokoll.
  *       Übernommen wird mit session_replication_role = replica: keine Trigger, keine Outbox-Einträge,
  *       keine Probleme mit der Reihenfolge von Fremdschlüsseln.
- * Konflikte: Die letzte Änderung gewinnt. Lokale, noch nicht gesendete Änderungen werden nie überschrieben.
+ * Konflikte: Die letzte Änderung gewinnt. Lokale, noch nicht gesendete Änderungen werden nie überschrieben. Ändert ein
+ *       Gerät eine Zeile, die ein anderes inzwischen gelöscht hat, legt der Push sie wieder an: dann bleibt sie überall.
  */
 
 export interface SyncTable { ord: number; name: string; pk: string }
@@ -22,6 +23,7 @@ export class SyncEngine {
   private tables: SyncTable[] = [];
   private columns = new Map<string, string[]>();
   private running: Promise<SyncResult> | null = null;
+  private nurTeil = false;   // der laufende Abgleich holt nur einzelne Tabellen
   private serverGeprueft = false;
 
   constructor(private db: Db, private remote: Remote) {}
@@ -37,10 +39,16 @@ export class SyncEngine {
     }
   }
 
-  /** Mehrfachaufrufe teilen sich denselben Lauf. */
-  sync(): Promise<SyncResult> {
-    if (!this.running) this.running = this.run().finally(() => { this.running = null; });
-    return this.running;
+  /** Mehrfachaufrufe teilen sich denselben Lauf. «nur» sendet alles, holt aber bloss diese Tabellen (die Einkaufsliste,
+   *  solange sie offen ist) und merkt sich keinen Stand: der nächste ganze Abgleich holt alles seit dem letzten ganzen.
+   *  Er wartet, bis ein solcher Teil fertig ist. */
+  sync(nur?: string[]): Promise<SyncResult> {
+    if (this.running && (nur || !this.nurTeil)) return this.running;
+    const davor = this.running;
+    const lauf = (davor ? davor.then(() => this.run(nur)) : this.run(nur)).finally(() => { if (this.running === lauf) this.running = null; });
+    this.nurTeil = !!nur;
+    this.running = lauf;
+    return lauf;
   }
 
   async pending(): Promise<number> {
@@ -48,20 +56,19 @@ export class SyncEngine {
     return rows[0].n;
   }
 
-  private async run(): Promise<SyncResult> {
+  private async run(nur?: string[]): Promise<SyncResult> {
     await this.init();
     const result: SyncResult = { pushed: 0, pulled: 0, deleted: 0 };
     try {
       await this.pruefeServer();
       result.pushed = await this.push();
-      const p = await this.pull();
+      const p = await this.pull(nur);
       result.pulled = p.pulled;
       result.deleted = p.deleted;
-      await this.setState("last_sync", new Date().toISOString());
-      await this.setState("last_error", "");
+      if (!nur) { await this.setState("last_sync", new Date().toISOString()); await this.setState("last_error", ""); }
     } catch (e) {
       result.error = e instanceof Error ? e.message : String(e);
-      await this.setState("last_error", result.error);
+      if (!nur) await this.setState("last_error", result.error);
     }
     return result;
   }
@@ -127,11 +134,13 @@ export class SyncEngine {
   }
 
   // ---------- Pull ----------
-  private async pull(): Promise<{ pulled: number; deleted: number }> {
+  private async pull(nur?: string[]): Promise<{ pulled: number; deleted: number }> {
     let pulled = 0;
+    const geholt = new Map<string, number>();   // Zeilen dieses Laufs mit ihrem Zeitstempel
     const changed: Record<string, string[]> = {};
     const merke = (table: string, ids: string[]) => { if (ids.length) (changed[table] ??= []).push(...ids); };
-    for (const t of this.tables) {
+    const tabellen = this.tables.filter((t) => !nur || nur.includes(t.name));
+    for (const t of tabellen) {
       const cursorRaw = await this.getState(`cursor:${t.name}`);
       let after: { ts: string; id: string } | null = cursorRaw
         ? { ts: new Date(Date.parse(cursorRaw) - OVERLAP_MS).toISOString(), id: "00000000-0000-0000-0000-000000000000" }
@@ -140,6 +149,7 @@ export class SyncEngine {
       for (;;) {
         const rows = await this.remote.pull(t.name, t.pk, after, BATCH);
         if (!rows.length) break;
+        for (const r of rows) geholt.set(`${t.name}:${r[t.pk]}`, Date.parse(String(r.updated_at)));
         const ids = await this.apply(t, rows);
         pulled += ids.length;
         merke(t.name, ids);
@@ -148,7 +158,7 @@ export class SyncEngine {
         if (!newest || Date.parse(after.ts) > Date.parse(newest)) newest = after.ts;
         if (rows.length < BATCH) break;
       }
-      if (newest && newest !== cursorRaw) await this.setState(`cursor:${t.name}`, newest);
+      if (!nur && newest && newest !== cursorRaw) await this.setState(`cursor:${t.name}`, newest);
     }
     // Löschprotokoll
     let deleted = 0;
@@ -160,8 +170,10 @@ export class SyncEngine {
         await tx.exec(`set local session_replication_role = replica`);
         let n = 0;
         for (const s of stones) {
-          const t = this.tables.find((x) => x.name === s.table_name);
+          const t = tabellen.find((x) => x.name === s.table_name);
           if (!t) continue;
+          // Nach dem Löschen von einem anderen Gerät wieder angelegt: die Zeile bleibt
+          if ((geholt.get(`${t.name}:${s.row_id}`) ?? 0) > Date.parse(s.deleted_at)) continue;
           const pending = await tx.query(`select 1 from _outbox where table_name = $1 and row_id = $2 and op = 'upsert'`, [t.name, s.row_id]);
           if (pending.rows.length) continue;
           const r = await tx.query(`delete from ${ident(t.name)} where ${ident(t.pk)} = $1 returning 1`, [s.row_id]);
@@ -171,7 +183,7 @@ export class SyncEngine {
         return n;
       });
       afterId = stones[stones.length - 1].id;
-      await this.setState("cursor:tombstone", String(afterId));
+      if (!nur) await this.setState("cursor:tombstone", String(afterId));
       if (stones.length < BATCH) break;
     }
     // Abgeleitete Daten (Anteile, Preise) der betroffenen Belege lokal neu rechnen

@@ -37,6 +37,7 @@ const abgleichen = async (page: Page) => {
 };
 
 test("Zwei Geräte: einrichten, einladen, beitreten, Änderungen hin und her", async ({ browser }) => {
+  test.setTimeout(180_000);
   const noah = await geraet(browser, "noah@example.ch");
   await einrichten(noah.page);
   // Der Abgleich startet von selbst, sobald es Änderungen gibt
@@ -118,6 +119,14 @@ test("Zwei Geräte: einrichten, einladen, beitreten, Änderungen hin und her", a
   await expect(noah.page.getByTestId("saldo-betrag")).toHaveText("CHF 1.80");
   await noah.page.goto("./#/belege");
   await expect(noah.page.getByRole("link", { name: /Migros/ })).toContainText("90.00");
+
+  // Einkaufsliste: beide haben sie offen; was der eine einträgt oder abhakt, erscheint beim anderen von selbst
+  for (const { page } of [noah, lea]) await page.goto("./#/einkauf");
+  await expect(lea.page.getByText("Gemeinsam mit Noah")).toBeVisible();
+  await noah.page.getByLabel("Was fehlt?").fill("Milch");
+  await noah.page.getByLabel("Was fehlt?").press("Enter");
+  await lea.page.getByRole("checkbox", { name: "Milch" }).check({ timeout: 40_000 });
+  await expect(noah.page.getByRole("list", { name: "Im Wagen" }).getByRole("checkbox", { name: "Milch" })).toBeChecked({ timeout: 40_000 });
 
   expect([...noah.fehler, ...lea.fehler].filter((f) => !/ErrnoError/.test(f))).toEqual([]);
 });

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { belegBild, claudeNachstellen, einrichten, fehlerSammeln, schluesselEintragen, texterkennung } from "./hilfe";
+import { belegBild, claudeNachstellen, einrichten, fehlerSammeln, mehr, schluesselEintragen, texterkennung } from "./hilfe";
 
 // Beleg-Scanner: die Claude-API ist nachgestellt, die Erkennung auf dem Gerät läuft echt (Tesseract)
 const beispiel = JSON.parse(readFileSync(new URL("../docs/scanner/beispiele/migros_beispiel_A.json", import.meta.url), "utf8"));
@@ -67,7 +67,7 @@ test("Beleg mit KI scannen, prüfen, Topf ändern, lernen", async ({ page }) => 
   await expect(page.getByTestId("ki-kosten")).toContainText("ca. CHF 0.05");
 
   // Ausgleich: Lea trägt die Hälfte der Lebensmittel und die Creme
-  await page.getByRole("link", { name: "Ausgleich", exact: true }).click();
+  await mehr(page, /^Ausgleich/);
   await expect(page.getByTestId("saldo-text")).toHaveText("Lea schuldet Noah");
   expect(fehler()).toEqual([]);
 });

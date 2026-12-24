@@ -33,7 +33,7 @@ const SYMBOLE = {
   schluessel: "key-round", stift: "pencil", datei: "file-up", waage: "scale", suche: "search", laden: "store", kalender: "calendar",
   kamera: "camera", geschenk: "gift", bild: "image", licht: "flashlight", blitzauto: "zap", drehen: "rotate-cw", zauber: "wand-sparkles",
   rahmen: "scan", zuschneiden: "crop", strichcode: "barcode", preis: "badge-percent", alarm: "bell",
-  trend_hoch: "trending-up", trend_runter: "trending-down", sonne: "sun", mond: "moon", alle_apps: "layout-grid", wiederkehrend: "repeat", vertrag: "file-text",
+  einkauf: "shopping-basket", teilen: "share-2", trend_hoch: "trending-up", trend_runter: "trending-down", sonne: "sun", mond: "moon", alle_apps: "layout-grid", wiederkehrend: "repeat", vertrag: "file-text",
 };
 const lucide = process.env.LUCIDE && join(process.env.LUCIDE, "icons");
 if (lucide) {

@@ -47,7 +47,7 @@ export class PGliteRemote implements Remote {
 
   async tombstones(afterId: number, limit: number) {
     return this.as(async (q) => (await q.query<Tombstone>(
-      `select id::int, table_name, row_id::text from sync_tombstone where id > $1 order by id limit $2`, [afterId, limit])).rows);
+      `select id::int, table_name, row_id::text, to_jsonb(deleted_at) #>> '{}' as deleted_at from sync_tombstone where id > $1 order by id limit $2`, [afterId, limit])).rows);
   }
 
   async rpc<T>(fn: string, args: Record<string, unknown>) {

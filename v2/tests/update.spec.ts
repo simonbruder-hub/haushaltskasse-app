@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import type http from "node:http";
 import { fileURLToPath } from "node:url";
-import { claudeNachstellen, einrichten, fassung, fehlerSammeln, gruppe, imVerlauf, kaffeeBeleg, ordnerServer, schluesselEintragen, vorTagen } from "./hilfe";
+import { claudeNachstellen, einrichten, fassung, fehlerSammeln, gruppe, imVerlauf, kaffeeBeleg, mehr, ordnerServer, schluesselEintragen, vorTagen } from "./hilfe";
 
 // Update von veröffentlichten Fassungen auf den aktuellen Build: gleiche Adresse, gleiche Datenbank im Browser. Die alten
 // Fassungen kommen aus dem Git-Verlauf. Ohne Service Worker, damit der Wechsel sofort greift.
@@ -52,7 +52,7 @@ test("Update M1 auf aktuell: Daten bleiben, Belege und Ausgleich funktionieren",
   await page.getByRole("button", { name: /^Speichern/ }).click();
   await expect(page.getByRole("heading", { name: "Belege", exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Gespeichert", { timeout: 15_000 });
-  await page.getByRole("link", { name: "Ausgleich", exact: true }).click();
+  await mehr(page, /^Ausgleich/);
   await expect(page.getByTestId("saldo-text")).toHaveText("Lea schuldet Noah");
   await expect(page.getByTestId("saldo-betrag")).toHaveText("CHF 20.00");
 
@@ -120,7 +120,7 @@ test("Update M3 auf aktuell: Produkte und Kürzel bleiben, Preise pro kg ab dem 
   await page.context().close();
 });
 
-// Von der Fassung mit Budget und Fixkosten (Oktober 2026): alles bleibt, nur das Aussehen ist neu
+// Von der Fassung mit Budget und Fixkosten (Oktober 2026): alles bleibt, neu sind das Aussehen und die Einkaufsliste
 test("Update M5 auf aktuell: Beleg, Budget und Fixkost bleiben", async ({ browser }) => {
   const page = await alteFassung(browser, M5);
   const fehler = fehlerSammeln(page), dialog = page.getByRole("dialog"), meldung = page.getByRole("status");
@@ -157,6 +157,10 @@ test("Update M5 auf aktuell: Beleg, Budget und Fixkost bleiben", async ({ browse
   await expect(page.getByRole("listitem", { name: "Lebensmittel Noah" })).toContainText("18.59 von 300.00");
   await page.goto(URL_APP + "#/budget/fixkosten");
   await expect(page.getByRole("listitem", { name: "Miete" })).toContainText("2’400.00");
+  await page.getByRole("link", { name: "Einkauf", exact: true }).click();
+  await page.getByLabel("Was fehlt?").fill("Milch");
+  await page.getByLabel("Was fehlt?").press("Enter");
+  await expect(page.getByRole("checkbox", { name: "Milch" })).toBeVisible();
   expect(fehler()).toEqual([]);
   await page.context().close();
 });

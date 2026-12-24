@@ -6,7 +6,6 @@ import { Icon, type IconName } from "../ui/Icon";
 
 /** Was als Nächstes kommt: steht schon hier, damit klar ist, was noch fehlt */
 const IN_BEARBEITUNG: [icon: IconName, titel: string, text: string][] = [
-  ["haken", "Einkaufsliste", "Von Hand eintippen und abhaken, für beide gemeinsam"],
   ["trend_hoch", "Diagramme und Abos", "Soll und Ist pro Kategorie als Bild, alle Abos auf einen Blick"],
 ];
 
@@ -24,7 +23,8 @@ export function Mehr() {
   return (
     <Seite titel="Mehr">
       <nav className="gruppen" aria-label="Weitere Seiten">
-        <Gruppe titel="Planen" eintraege={[
+        <Gruppe titel="Auswerten und planen" eintraege={[
+          ["ausgleich", "ausgleich", "Ausgleich", "Wer wem wie viel schuldet"],
           ["budget", "budget", "Budget und Planung", "Budgets, Fixkosten, Verträge, Sparziele, Daueraufträge"],
           ["preise", "preis", "Produkte und Preise", preise ? [viele(preise.n, "Produkt", "Produkte"), preise.alarme > 0 && viele(preise.alarme, "Preisalarm", "Preisalarme")].filter(Boolean).join(" · ") : ""],
         ]} />

@@ -5,7 +5,7 @@ import { einrichten, erfassen, gruppe, speichern } from "./hilfe";
 // Jede Seite mit erfundenen Daten, hell und dunkel, am schmalen Handy und am Laptop: Barrierefreiheit (axe), nichts ragt
 // über den Rand, jeder Knopf ist gross genug für den Daumen (44 Pixel), keine Schrift unter 14 Pixel.
 test.describe.configure({ mode: "parallel" });
-const SEITEN = ["", "belege", "erfassen", "scan", "ausgleich", "mehr", "budget", "budget/fixkosten", "budget/sparziele", "budget/dauerauftraege", "budget/analyse",
+const SEITEN = ["", "belege", "erfassen", "scan", "einkauf", "ausgleich", "mehr", "budget", "budget/fixkosten", "budget/sparziele", "budget/dauerauftraege", "budget/analyse",
   "preise", "konten", "kategorien", "personen", "einstellungen"];
 
 /** Was an der offenen Ansicht nicht stimmt, als lesbare Liste */
@@ -46,7 +46,15 @@ for (const [name, schema, breite, hoehe] of [["hell am schmalen Handy", "light",
     await gruppe(page, "Was").getByRole("button", { name: "Lebensmittel" }).click();
     await speichern(page);
     await expect(page.getByRole("heading", { name: "Belege", exact: true })).toBeVisible();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("dialog"), feld = page.getByLabel("Was fehlt?");
+    await page.goto("./#/einkauf");
+    alle.push(...await maengel(page, "leere Einkaufsliste"));
+    for (const was of ["Brot", "Butter für die Spitzbuben, falls die Aktion noch läuft, sonst Margarine"]) { await feld.fill(was); await feld.press("Enter"); await expect(page.getByRole("checkbox", { name: was })).toBeVisible(); }
+    await page.getByRole("button", { name: "Brot ändern" }).click();
+    alle.push(...await maengel(page, "Eintrag ändern"));
+    await page.keyboard.press("Escape");
+    await page.getByRole("checkbox", { name: "Brot" }).check();
+    await expect(page.getByRole("heading", { name: "Im Wagen" })).toBeVisible();
     await page.goto("./#/budget");
     await page.getByRole("button", { name: "Budget", exact: true }).click();
     await dialog.getByLabel("Pro Monat (CHF)").fill("900");

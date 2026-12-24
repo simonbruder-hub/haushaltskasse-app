@@ -54,10 +54,10 @@ export function Ausgleich() {
   const [gewaehlt, setGewaehlt] = useState<Eintrag | null>(null);
   const person = (id: string) => personen.find((p) => p.id === id) ?? {};
 
-  if (!stand) return <Seite titel="Ausgleich"><Skelett zeilen={6} /></Seite>;
+  if (!stand) return <Seite titel="Ausgleich" zurueck="mehr" reiter><Skelett zeilen={6} /></Seite>;
   const s = schuld(stand);
   return (
-    <Seite titel="Ausgleich">
+    <Seite titel="Ausgleich" zurueck="mehr" reiter>
       <div className="spalten gleich">
         <div className="spalte">
           <section className="card stand">
