@@ -6,7 +6,7 @@ import { claudeNachstellen, einrichten, fassung, fehlerSammeln, gruppe, imVerlau
 
 // Update von veröffentlichten Fassungen auf den aktuellen Build: gleiche Adresse, gleiche Datenbank im Browser. Die alten
 // Fassungen kommen aus dem Git-Verlauf. Ohne Service Worker, damit der Wechsel sofort greift.
-const M1 = "d4beb45", M2 = "e62e009", M3 = "2a7031a";
+const M1 = "d4beb45", M2 = "e62e009", M3 = "2a7031a", M5 = "cccc01c";
 const AKTUELL = fileURLToPath(new URL("../../neu", import.meta.url));
 const PORT = 4181, URL_APP = `http://localhost:${PORT}/`;
 let ordner = "";
@@ -115,6 +115,47 @@ test("Update M3 auf aktuell: Produkte und Kürzel bleiben, Preise pro kg ab dem 
   await expect(page.getByRole("status")).toHaveText("Beleg gespeichert", { timeout: 15_000 });
   await page.goto(URL_APP + "#/preise");
   await expect(kaffee).toContainText("28.94 / kg");
+  expect(fehler()).toEqual([]);
+  await page.context().close();
+});
+
+// Von der Fassung mit Budget und Fixkosten (Oktober 2026): alles bleibt, nur das Aussehen ist neu
+test("Update M5 auf aktuell: Beleg, Budget und Fixkost bleiben", async ({ browser }) => {
+  const page = await alteFassung(browser, M5);
+  const fehler = fehlerSammeln(page), dialog = page.getByRole("dialog"), meldung = page.getByRole("status");
+  await einrichten(page, URL_APP);
+  await page.getByRole("link", { name: "Erfassen", exact: true }).click();
+  await page.getByLabel("Betrag", { exact: true }).fill("37.18");
+  await gruppe(page, "Wo").getByRole("button", { name: "Migros", exact: true }).click();
+  await gruppe(page, "Was").getByRole("button", { name: "Lebensmittel" }).click();
+  await page.getByRole("button", { name: /^Speichern/ }).click();
+  await expect(meldung).toHaveText("Gespeichert", { timeout: 15_000 });
+  await page.goto(URL_APP + "#/budget");
+  await page.getByRole("button", { name: "Budget", exact: true }).click();
+  await dialog.getByRole("button", { name: "Kategorie", exact: true }).click();
+  await dialog.getByRole("button", { name: "Lebensmittel", exact: true }).click();
+  await dialog.getByLabel("Pro Monat (CHF)").fill("300");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(meldung).toHaveText("Budget gespeichert", { timeout: 15_000 });
+  await page.getByRole("button", { name: "Fixkosten", exact: true }).click();
+  await page.getByRole("button", { name: "Fixkost", exact: true }).click();
+  await dialog.getByLabel("Name", { exact: true }).fill("Miete");
+  await dialog.getByLabel("Betrag (CHF)").fill("2400");
+  await dialog.getByRole("button", { name: "Gemeinsam Leben" }).click();
+  await dialog.getByLabel("Lebensbereich").selectOption({ label: "Wohnen" });
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(meldung).toHaveText("Fixkost gespeichert", { timeout: 15_000 });
+
+  ordner = AKTUELL;
+  await page.goto(URL_APP + "#/ausgleich");
+  await page.reload();
+  await expect(page.getByTestId("saldo-betrag")).toHaveText("CHF 18.59", { timeout: 30_000 });
+  await page.goto(URL_APP + "#/belege");
+  await expect(page.getByRole("link", { name: /Migros/ })).toContainText("37.18");
+  await page.goto(URL_APP + "#/budget");
+  await expect(page.getByRole("listitem", { name: "Lebensmittel Noah" })).toContainText("18.59 von 300.00");
+  await page.goto(URL_APP + "#/budget/fixkosten");
+  await expect(page.getByRole("listitem", { name: "Miete" })).toContainText("2’400.00");
   expect(fehler()).toEqual([]);
   await page.context().close();
 });

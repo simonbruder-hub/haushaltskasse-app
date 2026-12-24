@@ -58,7 +58,7 @@ export async function starten(migrationsOrdner: string) {
     const kopie = `${DIR}/${name}`;
     execFileSync("cp", [`${migrationsOrdner}/${name}`, kopie]);
     chmodSync(kopie, 0o644);
-    execFileSync("chown", ["postgres:postgres", kopie]);
+    if (root) execFileSync("chown", ["postgres:postgres", kopie]);
     psqlDatei("haushalt", kopie);
   }
 
