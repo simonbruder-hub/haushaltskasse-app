@@ -10,6 +10,7 @@ import { KategorieWahl } from "../ui/Auswahl";
 import { AlarmListe, PreisVergleich, Verbrauch } from "../ui/Preise";
 import { Abschnitt, Feld, Leer, LoeschKnopf, LoeschSymbol, Seg, Seite, Sheet, Skelett, useAktion } from "../ui/kit";
 import { Icon } from "../ui/Icon";
+import { AufDieListe } from "./Einkauf";
 
 /** Ein Produkt: Preise pro Laden, Verlauf, Alarme, Verbrauch, Artikel; bearbeiten und zusammenführen */
 type Vergleich = "per_1kg" | "per_100g" | "per_1l" | "per_100ml" | "per_piece";
@@ -87,7 +88,10 @@ export function Produkt({ id }: { id: string }) {
               </ul>
             </Abschnitt>
           )}
-          <button className="btn justify-self-start" onClick={() => setZusammen(true)}><Icon name="link" />Mit anderem Produkt zusammenführen</button>
+          <div className="grid gap-3 justify-items-start">
+            <AufDieListe name={p.name} />
+            <button className="btn" onClick={() => setZusammen(true)}><Icon name="link" />Mit anderem Produkt zusammenführen</button>
+          </div>
         </div>
       </div>
       <Sheet offen={bearbeiten} onClose={() => setBearbeiten(false)} titel="Produkt bearbeiten"><Bearbeiten p={p} fertig={() => setBearbeiten(false)} /></Sheet>

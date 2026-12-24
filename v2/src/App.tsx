@@ -3,7 +3,7 @@ import { sichern, useLiveQuery, useQuery, db } from "./db/client";
 import { KONTEN_SQL, type Konto, type Person } from "./lib/data";
 import { HaushaltCtx } from "./lib/haushalt";
 import { useRoute } from "./lib/router";
-import { abgleichNeu, ausstehendMelden, jetztAbgleichen, syncPruefen } from "./lib/sync";
+import { abgleichNeu, ausstehendMelden, jetztAbgleichen, listeAbgleichen, syncPruefen } from "./lib/sync";
 import { Icon } from "./ui/Icon";
 import { Shell, Zeichen } from "./ui/Shell";
 import { ToastProvider } from "./ui/kit";
@@ -24,6 +24,7 @@ import { Erfassen } from "./pages/Erfassen";
 import { Belege } from "./pages/Belege";
 import { BelegDetail } from "./pages/BelegDetail";
 import { Ausgleich } from "./pages/Ausgleich";
+import { Einkauf } from "./pages/Einkauf";
 import { Mehr } from "./pages/Mehr";
 import { Scannen } from "./pages/Scannen";
 
@@ -86,6 +87,7 @@ function MitHaushalt({ household, ich }: { household: string; ich: string | null
     case "einstellungen": inhalt = <Einstellungen />; break;
     case "erfassen": inhalt = <Erfassen key={id ?? "neu"} id={id} />; break;
     case "belege": inhalt = id ? <BelegDetail id={id} /> : <Belege />; break;
+    case "einkauf": inhalt = <Einkauf />; break;
     case "ausgleich": inhalt = <Ausgleich />; break;
     case "mehr": inhalt = <Mehr />; break;
     case "scan": inhalt = <Scannen key={id ?? "datei"} kamera={id === "kamera"} />; break;
@@ -132,7 +134,7 @@ function SyncAgent() {
   useEffect(() => {
     ausstehendMelden(n);
     if (!n) return;
-    const t = setTimeout(() => { jetztAbgleichen(); }, 2500);
+    const t = setTimeout(() => { if (location.hash === "#/einkauf") listeAbgleichen(); else jetztAbgleichen(); }, 2500);
     return () => clearTimeout(t);
   }, [n]);
   return null;

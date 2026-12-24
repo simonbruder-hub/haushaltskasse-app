@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { einrichten, erfassen, fehlerSammeln, gruppe, loeschen, speichern } from "./hilfe";
+import { einrichten, erfassen, fehlerSammeln, gruppe, loeschen, mehr, speichern } from "./hilfe";
 
 // Ein Gerät ohne Server: erfassen, aufteilen, Gutschein, Rabatt, Gutschrift, bearbeiten, löschen, ausgleichen, offline
 test("Belege erfassen, aufteilen, Gutschrift, bearbeiten, ausgleichen", async ({ page, context }) => {
@@ -60,7 +60,7 @@ test("Belege erfassen, aufteilen, Gutschrift, bearbeiten, ausgleichen", async ({
   await expect(page.getByRole("link", { name: /Gutschrift/ })).toContainText("7.90");
 
   // Saldo: 43.20 − 27.22 + 7.90 = 23.88
-  await page.getByRole("link", { name: "Ausgleich", exact: true }).click();
+  await mehr(page, /^Ausgleich/);
   await expect(page.getByTestId("saldo-text")).toHaveText("Lea schuldet Noah");
   await expect(page.getByTestId("saldo-betrag")).toHaveText("CHF 23.88");
 
@@ -76,7 +76,7 @@ test("Belege erfassen, aufteilen, Gutschrift, bearbeiten, ausgleichen", async ({
   await expect(page.getByText("Aus diesem Beleg schuldet Lea Noah CHF 45.00")).toBeVisible();
 
   // 5) Ausgleich buchen: danach quitt
-  await page.getByRole("link", { name: "Ausgleich", exact: true }).click();
+  await mehr(page, /^Ausgleich/);
   await expect(page.getByTestId("saldo-betrag")).toHaveText("CHF 25.68");
   await page.getByRole("button", { name: "Ausgleich erfassen" }).click();
   await expect(page.getByLabel("Betrag (CHF)")).toHaveValue("25.68");
@@ -90,7 +90,7 @@ test("Belege erfassen, aufteilen, Gutschrift, bearbeiten, ausgleichen", async ({
   await loeschen(page, "Beleg löschen");
   await expect(page.getByRole("heading", { name: "Belege", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /Gutschrift/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "Ausgleich", exact: true }).click();
+  await mehr(page, /^Ausgleich/);
   await expect(page.getByTestId("saldo-text")).toHaveText("Noah schuldet Lea");
   await expect(page.getByTestId("saldo-betrag")).toHaveText("CHF 7.90");
 

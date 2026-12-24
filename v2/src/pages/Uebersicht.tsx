@@ -7,6 +7,7 @@ import { useBelege } from "../lib/belegliste";
 import { Abschnitt, Avatar, farbe } from "../ui/kit";
 import { Icon } from "../ui/Icon";
 import { BelegEintrag } from "./Belege";
+import { EinkaufKarte } from "./Einkauf";
 import { SALDO_SQL, schuld } from "./Ausgleich";
 import { ALARM_SQL, alarmText, type Alarm } from "../lib/preise";
 import { Heute, TEMPO } from "../budget/bausteine";
@@ -28,6 +29,7 @@ export function Uebersicht() {
         <div className="spalte">
           {!me && <WerBinIch />}
           {n === 0 ? <ErsterBeleg /> : <AusgleichKarte />}
+          <EinkaufKarte />
           <PlanungKarte />
           <PreisKarte />
         </div>

@@ -1,6 +1,6 @@
 import type { Row } from "../db/types";
 
-export interface Tombstone { id: number; table_name: string; row_id: string }
+export interface Tombstone { id: number; table_name: string; row_id: string; deleted_at: string }
 
 /** Gegenstelle der Synchronisation: Supabase (PostgREST) oder im Test ein Server-PGlite. */
 export interface Remote {

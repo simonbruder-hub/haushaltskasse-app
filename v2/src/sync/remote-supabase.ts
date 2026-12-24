@@ -28,7 +28,7 @@ export class SupabaseRemote implements Remote {
   }
 
   async tombstones(afterId: number, limit: number) {
-    const { data, error } = await this.client.from("sync_tombstone").select("id,table_name,row_id").gt("id", afterId).order("id").limit(limit);
+    const { data, error } = await this.client.from("sync_tombstone").select("id,table_name,row_id,deleted_at").gt("id", afterId).order("id").limit(limit);
     if (error) throw new Error(`sync_tombstone: ${error.message}`);
     return (data ?? []) as Tombstone[];
   }

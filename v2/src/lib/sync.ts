@@ -69,6 +69,15 @@ export function jetztAbgleichen(): Promise<boolean> {
   return aktuell;
 }
 
+/** Für die offene Einkaufsliste: senden, was aussteht, und nur die Liste holen (drei Anfragen statt dreissig, ohne Anzeige im
+ *  Kopf). Geht etwas schief, meldet es der nächste ganze Abgleich. */
+export async function listeAbgleichen() {
+  if (zustand.modus === "fehler") { await jetztAbgleichen(); return; }
+  if (aktuell || zustand.modus !== "bereit" || !navigator.onLine) return;
+  const r = await (await motor())?.sync(["shopping_list", "shopping_list_item"]);
+  if (r?.pulled || r?.deleted) await refreshAll();
+}
+
 /** Für Aktionen der Person (Beitreten, Login, «Jetzt abgleichen»): einen laufenden Abgleich abwarten, dann frisch abgleichen. */
 export async function abgleichNeu(): Promise<boolean> {
   if (aktuell) await aktuell.catch(() => false);

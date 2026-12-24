@@ -9,6 +9,10 @@
   "display": "standalone",
   "background_color": "#FBFAF7",
   "theme_color": "#FBFAF7",
+  "shortcuts": [
+    { "name": "Einkaufsliste", "url": "./#/einkauf", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Beleg erfassen", "url": "./#/erfassen", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },

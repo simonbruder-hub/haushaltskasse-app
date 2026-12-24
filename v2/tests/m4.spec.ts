@@ -103,6 +103,12 @@ test("Strichcode scannen, OpenFoodFacts, Regalpreis, Vergleich mit Belegen, Prei
   await page.getByRole("group", { name: "Vergleich" }).getByRole("button", { name: "100 g" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
   await expect(lidl).toContainText("1.99 / 100 g");
+
+  // Auf die Einkaufsliste: dort steht der günstigste Laden
+  await page.getByRole("button", { name: "Auf die Einkaufsliste" }).click();
+  await expect(page.getByRole("status")).toHaveText("«Kaffeebohnen» steht auf der Liste");
+  await page.getByRole("link", { name: "Einkauf", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Offen" }).getByRole("listitem")).toHaveText(["Kaffeebohnenam günstigsten bei Lidl"]);
   expect(fehler()).toEqual([]);
 });
 

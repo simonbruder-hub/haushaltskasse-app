@@ -11,6 +11,7 @@ import { KategorieWahl, PackungEingabe, type PackungText } from "../ui/Auswahl";
 import { AlarmListe, PreisVergleich, RegalpreisFormular, Verbrauch } from "../ui/Preise";
 import { Abschnitt, Feld, Hinweis, Seite, Skelett, useAktion } from "../ui/kit";
 import { Icon } from "../ui/Icon";
+import { AufDieListe } from "./Einkauf";
 
 /**
  * Preis prüfen im Laden (Blueprint §3.2): Strichcode scannen → bekannter Artikel sofort, sonst OpenFoodFacts →
@@ -168,6 +169,7 @@ function Karte({ artikel, onWeiter }: { artikel: Artikel; onWeiter: () => void }
           <RegalpreisFormular artikel={artikel.id} />
           <div className="flex flex-wrap gap-3">
             <button className="btn" onClick={onWeiter}><Icon name="strichcode" />Nächster Artikel</button>
+            <AufDieListe name={artikel.produkt} />
             <a className="btn btn-soft" href={`#/preise/${artikel.produkt_id}`}>Zum Produkt</a>
           </div>
         </div>

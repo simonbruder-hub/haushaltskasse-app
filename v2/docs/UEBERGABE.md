@@ -5,12 +5,12 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 ## 1. Stand
 
 - **Veröffentlicht:** https://simonbruder-hub.github.io/haushaltskasse-app/neu/ (Branch `main`, GitHub Pages).
-- **Fertig:** M1 Fundament, M2 Belege und Ausgleich, M3 Beleg-Scanner (mit Live-Dokumentscanner, ähnlichen Kürzeln, Kosten pro Scan), M4 Produkte und Preise, M5 Budget und Konten. Was die Module können, steht in `v2/README.md`.
-- **Ausbau in drei Schritten (OK von Simon am 24.12.2026):** 1. Fehler und Aussehen wie ViaTempo, 2. Einkaufsliste von Hand, für beide gemeinsam, 3. Budget mit Soll, Ist, Rest, Ampel, Diagrammen und Abo-Tracker. Je ein Pull Request.
+- **Fertig:** M1 Fundament, M2 Belege und Ausgleich, M3 Beleg-Scanner (mit Live-Dokumentscanner, ähnlichen Kürzeln, Kosten pro Scan), M4 Produkte und Preise, M5 Budget und Konten, Einkaufsliste (Datenbank-Version 6). Was die Module können, steht in `v2/README.md`.
+- **Ausbau in drei Schritten (OK von Simon am 24.12.2026):** 1. Fehler und Aussehen wie ViaTempo (gemacht), 2. Einkaufsliste von Hand, für beide gemeinsam (gemacht), 3. Budget mit Soll, Ist, Rest, Ampel, Diagrammen und Abo-Tracker. Je ein Pull Request.
 - **Bewusst nicht gebaut:** der Rest von M6 (QR-Rechnungen, Garantien) und M7 (Übernahme alter Daten). Simon will zuerst eine laufende App; beides ist optional (siehe §6). Nur auf Wunsch angehen.
 - **Nutzung:** Zurzeit nur Simon, auf seinem Handy. Die zweite Person ist angelegt; er erfasst auch Belege, die sie bezahlt hat. Alles ist für zwei Geräte und später ein gemeinsames Konto vorbereitet.
 - **Offen bei Simon:**
-  - Supabase (Entscheid 05.11.2026): gemeinsames Projekt mit Taktwerk, eine Anmeldung für beide Apps. Auf der Website verbindet sich die App von selbst damit (`src/lib/supabase.ts`, `GEMEINSAM`); lokal und in den Tests bleibt sie ohne Verbindung. Einrichtung (nur eure Adressen, Migrationen bis `…_m5_budget.sql`) im Repo `apps`, `konten/README.md`. Das bisherige Haushalt-Projekt hatte keine echten Daten und wird danach gelöscht.
+  - Supabase (Entscheid 05.11.2026): gemeinsames Projekt mit Taktwerk, eine Anmeldung für beide Apps. Auf der Website verbindet sich die App von selbst damit (`src/lib/supabase.ts`, `GEMEINSAM`); lokal und in den Tests bleibt sie ohne Verbindung. Einrichtung (nur eure Adressen, Migrationen bis `…_m6_einkaufsliste.sql`) im Repo `apps`, `konten/README.md`. Das bisherige Haushalt-Projekt hatte keine echten Daten und wird danach gelöscht.
   - Ob er einen Anthropic-API-Schlüssel für die KI-Erkennung eingetragen hat, wissen wir auch nicht.
 - **Alte App «Kasse unterwegs»:** liegt im Wurzelordner des Repositorys und bleibt in Gebrauch. Die neue App lädt von dort `ocr/` (Tesseract) und `bon.js` für die Offline-Texterkennung.
 
@@ -18,16 +18,17 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 
 | Bereich | Dateien |
 |---|---|
-| Datenbank | `db/schema.sql` (M1, nie ändern), `db/m2.sql` … `db/m4.sql` (gemeinsam), `db/client*.sql` (nur Browser), `db/server*.sql` (nur Supabase), `src/db/migrations.ts` |
+| Datenbank | `db/schema.sql` (M1, nie ändern), `db/m2.sql` … `db/m6.sql` (gemeinsam), `db/client*.sql` (nur Browser), `db/server*.sql` (nur Supabase), `src/db/migrations.ts` |
 | Supabase | `supabase/migrations/*.sql`, erzeugt mit `npm run migration` aus `scripts/migration.mjs` |
 | Abgleich | `src/sync/engine.ts`, `src/sync/remote-supabase.ts`, `src/lib/sync.ts` |
 | Abfragen und Speichern | `src/db/client.ts` (`useQuery`, `useLiveQuery`, `sichern`), `src/db/worker.ts` |
 | Belege und Ausgleich | `src/lib/belege.ts`, `src/lib/belegliste.ts`, `src/lib/auswahl.ts`, `src/lib/aufteilung.ts` (Vorschau «Wer trägt was», rechnet wie `recompute_allocations()`) |
 | Scanner | `src/scan/` (`ki.ts`, `schema.ts`, `pruefen.ts`, `entwurf.ts`, `ocr.ts`, `bild.ts`, `dateien.ts`, `einstellung.ts`), Prompt und Schema in `docs/scanner/` |
 | Dokumentscanner | `src/scan/dokument/` (`bild.js` aus der alten App, `kanten.worker.ts`, `Kamera.tsx`, `Zuschneiden.tsx`, `seite.ts`) |
+| Einkaufsliste | `db/m6.sql`, `src/lib/einkauf.ts`, `src/pages/Einkauf.tsx` (auch Karte der Übersicht und Knopf beim Produkt), kleiner Abgleich `listeAbgleichen()` in `src/lib/sync.ts` |
 | Budget und Planung | `db/m5.sql`, `src/lib/budget.ts`, `src/budget/` (Budgets, Fixkosten, Sparziele, Dauerauftraege, Analyse, bausteine), Seite `src/pages/Budget.tsx` (Route `#/budget/<reiter>`) |
 | Produkte und Preise | `db/m4.sql`, `src/produkte/` (`strichcode.ts`, `EanScanner.tsx`, `off.ts`, `menge.ts`, `ean.ts`), `src/lib/preise.ts`, `src/ui/Preise.tsx` |
-| Seiten | `src/pages/` (Uebersicht, Erfassen, Scannen, Belege, BelegDetail, Ausgleich, Mehr, Konten, Kategorien, Personen, Einstellungen, Preise, Produkt, PreisPruefen, Budget) |
+| Seiten | `src/pages/` (Uebersicht, Erfassen, Scannen, Belege, BelegDetail, Ausgleich, Einkauf, Mehr, Konten, Kategorien, Personen, Einstellungen, Preise, Produkt, PreisPruefen, Budget) |
 | Gestaltung | `src/gemeinsam/` (Kopien aus ViaTempo, nie von Hand ändern: `npm run gemeinsam`), `src/styles/` (`app.css` lädt alles, `farben.css`, `grundlage.css` Bausteine, `rahmen.css` Kopf, Leiste und Spalten, `scanner.css`), `src/ui/kit.tsx`, `src/ui/Shell.tsx`, `src/ui/symbole.ts` (Zeichen aus Lucide, erzeugt) |
 | Tests | `db/tests/*.test.ts` und `src/**/*.test.ts` (Vitest), `tests/*.spec.ts` (Playwright, Gemeinsames in `tests/hilfe.ts`), Testvideos für die künstliche Kamera in `tests/fixtures/`. Namen und Beträge sind erfunden (Noah und Lea) |
 
@@ -95,9 +96,12 @@ Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build
 - **Künstliche Kamera:** `--use-file-for-fake-video-capture=…mjpeg` (eine JPEG-Datei genügt) plus `--use-fake-ui-for-media-stream`, siehe `tests/kamera.spec.ts` und `tests/m4.spec.ts`. Chromium unter Linux hat keinen `BarcodeDetector`, dort testet man ZXing.
 - **Abgeleitete Daten nach dem Abgleich:** Die Reihenfolge, in der ein Handy Belege nachrechnet, ist beliebig. Alles, was vom Vorgänger abhängt (Preisalarme), pro Produkt in fester Reihenfolge neu aufbauen. Löschweitergaben (`on delete cascade`) laufen beim Übernehmen nicht (`replica`), Reste räumt `sync_after_pull` auf.
 - **Views auf Supabase** brauchen `security_invoker = true`, sonst umgehen sie über die REST-Schnittstelle die RLS. Seit M4 gesetzt (`server_m4.sql`), neue Views ebenso.
-- **`sync_tables()` immer komplett neu definieren** (jede Migration ersetzt die ganze Liste, Eltern vor Kindern). M5 hat `standing_order` vor `transfer` und `contract` vor `fixed_cost` eingeordnet; die aktuelle Liste steht in `db/m5.sql`.
+- **`sync_tables()` immer komplett neu definieren** (jede Migration ersetzt die ganze Liste, Eltern vor Kindern). M5 hat `standing_order` vor `transfer` und `contract` vor `fixed_cost` eingeordnet; die aktuelle Liste steht in `db/m6.sql`.
 - **Automatisch gebuchte Zeilen brauchen feste IDs** (`stabile_id`), sonst bucht jedes Handy dieselbe Zeile mit eigener ID und der Eindeutigkeitsschlüssel blockiert den Abgleich. Daueraufträge und Sparraten buchen beim App-Start (`faelligesBuchen`, `src/App.tsx`), nur Fälliges, höchstens 36 Monate zurück. Ein Dauerauftrag mit Buchungen lässt sich nur beenden, nicht löschen.
 - **Tests mit `getByLabel`:** `Feld gruppe` und das Steuerelement darin tragen oft denselben Namen (z. B. «Nach»). Dann mit `locator("select[aria-label=…]")` oder über Rolle und Namen eindeutig machen.
+- **Löschprotokoll:** Ein Stein im Protokoll löscht eine Zeile nur, wenn derselbe Lauf sie nicht jünger geholt hat (`geholt` in `src/sync/engine.ts`). Der kleine Abgleich der Einkaufsliste verschiebt darum keinen Cursor, sonst löscht ein Gerät, was ein anderes wieder angelegt hat.
+- **Liste ordnen:** Wechselt eine Zeile die Gruppe, baut React sie neu und der Fokus geht verloren. `useAbhaken` setzt ihn auf die nächste Zeile, `useGleiten` bewegt die Zeilen an ihren Platz (mit `offsetTop`, das laufende Bewegungen nicht mitzählt).
+- **Tests zur Zeit im Abgleich:** nie Zeilen in die Zukunft setzen, das gibt es auf dem Server nicht. `vergehen()` in `db/tests/einkauf.test.ts` rückt alles Bisherige in die Vergangenheit, auf Server und Geräten.
 - **Exit-Code bei Pipes:** `npx vitest run | tail` meldet immer Erfolg. Vor einem Commit den Exit-Code des Tests selbst prüfen.
 
 ## 6. Nächste Schritte
@@ -107,18 +111,20 @@ Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build
 **Später gewünscht** (Simon, 23.12.2026): Wassertrink-Tracker, Hobby- und Sport-Tracker, erweiterter Terminplaner, Designs nach Jahreszeit. Erst nach den drei Schritten.
 
 **Zuerst, braucht Simon (kein Code):**
-- **Supabase:** das gemeinsame Projekt nach `konten/README.md` im Repo `apps` einrichten (Zugang, Migrationen bis `…_m5_budget.sql`), dann auf dem Handy anmelden: der Haushalt wird hochgeladen. Bis dahin nennt die App die fehlenden Dateien und speichert nur auf dem Handy.
+- **Supabase:** das gemeinsame Projekt nach `konten/README.md` im Repo `apps` einrichten (Zugang, Migrationen bis `…_m6_einkaufsliste.sql`), dann auf dem Handy anmelden: der Haushalt wird hochgeladen. Bis dahin nennt die App die fehlenden Dateien und speichert nur auf dem Handy.
 - **Auf dem Handy ausprobieren** (bisher nur im Browser mit künstlicher Kamera getestet): Kamera-Scanner, EAN-Scan, erster echter KI-Scan (Kosten stehen im Beleg), OpenFoodFacts live (CORS und Namen), Budget-Seiten.
 - **Cumulus-/Supercard-Export:** Für einen CSV-Import (Blueprint §3.1) braucht es einen echten Export von Simon.
 
 **In M5 nicht per Browsertest abgedeckt** (Datenbank und Rechenlogik sind getestet): Sparziele-Seite samt Einträgen, «Fixkost bezahlt buchen», Vertrags-Formular, einmalige Überweisung. Das Update von M4 auf M5 prüft nur indirekt `tests/update.spec.ts` (M3 → aktuell migriert v3 bis v5). Wer das absichern will: Test um die Vorversion `a642acf` erweitern.
 
-**M6 Rechnungen und Planung (nicht begonnen, wird Datenbank-Version 6, Datei `20261019000000_m6_…sql`).** Schema, Rechenfunktionen und Spezifikation stehen: `qr_bill`, `creditor_mapping`, `warranty`, `shopping_list(_item)`, `smart_basket()`, `v_consumption_cycle`, `v_warranty_status` in `db/schema.sql`; Parser-Spezifikation in `docs/BLUEPRINT.md` §3.4 und `docs/scanner/qr_bill.schema.json`. Zu bauen:
-- Datenbank nach Checkliste §4: `updated_at` und `t_touch` für die fünf Tabellen, `household_id` plus Füll-Trigger für `shopping_list_item` (und alte RLS-Regel ersetzen), Freitext-Spalte für Listeneinträge (`master_product_id` dann optional), alle Tabellen in `sync_tables()` (nach `fixed_cost`), feste IDs (`stabile_id` für Rechnung aus Hash, Gläubiger aus IBAN, Liste, Listenposition, Garantie), `sync_after_pull` erweitern (Rechnung wieder offen, wenn ihr Beleg gelöscht wurde).
+**Schritt 3, Budget (als Nächstes, eigener Pull Request):** pro Kategorie Soll, Ist und Rest (`variable_budget` kennt `scope`, `category_id`, `life_area_id`), Ampel nur am Rest, Balken Soll gegen Ist, Kurve «wie lange reicht das Geld», keine Torten. Abo-Tracker: `fixed_cost.is_subscription` gibt es seit Version 6 (dazu `contract` für die Fristen), damit Simon in Supabase keine weitere Datei braucht.
+
+**Rechnungen und Garantien (nicht begonnen, wäre Datenbank-Version 7).** Schema, Rechenfunktionen und Spezifikation stehen: `qr_bill`, `creditor_mapping`, `warranty`, `smart_basket()`, `v_consumption_cycle`, `v_warranty_status` in `db/schema.sql`; Parser-Spezifikation in `docs/BLUEPRINT.md` §3.4 und `docs/scanner/qr_bill.schema.json`. Zu bauen:
+- Datenbank nach Checkliste §4: `updated_at` und `t_touch` für die drei Tabellen (Rechnung, Gläubiger, Garantie), alle in `sync_tables()` (nach `fixed_cost`), feste IDs (`stabile_id` für Rechnung aus Hash, Gläubiger aus IBAN, Garantie), `sync_after_pull` erweitern (Rechnung wieder offen, wenn ihr Beleg gelöscht wurde).
 - QR-Parser `src/rechnung/qr.ts`: SPC 0200, Swico S1, IBAN mod 97, QRR-Prüfziffer mod 10, SCOR mod 97; Text vor dem Hash normalisieren (NFC, CRLF → LF), zusätzlich Doppelprüfung über IBAN + Referenz + Betrag, weil Android und ZXing Umlaute nicht immer gleich lesen. Die SIX-Beispiele aus dem Blueprint als Testvektoren.
 - Lesen: `src/produkte/strichcode.ts` kann nur EAN-Formate; QR-Code ergänzen, Kamera mit höherer Auflösung (die QR-Rechnung hat bis zu 997 Zeichen), Foto/Screenshot. PDF-Rechnungen brauchen `pdfjs-dist` (mehrere hundert KB, lädt jedes Handy beim Update): erst nach Kamera und Foto entscheiden.
 - «Bezahlt» erzeugt einen Beleg `kind = bill` (Vorlage: `fixkostBuchen` in `src/lib/budget.ts`), setzt `qr_bill.transaction_id`; Verknüpfung mit Fixkosten über `creditor_mapping`.
-- Garantien: Formular, Liste mit `v_warranty_status`, Einstieg aus `BelegDetail.tsx`, Karte auf der Übersicht. Einkaufsliste mit «auf die Liste» (Produkt-Seite, Preis prüfen) und Smart Basket. `smart_basket()` und `v_consumption_cycle` sind schwer: nicht bei jedem Neuladen der Seite rechnen.
+- Garantien: Formular, Liste mit `v_warranty_status`, Einstieg aus `BelegDetail.tsx`, Karte auf der Übersicht. Smart Basket (wo der ganze Einkauf am günstigsten ist) zur Einkaufsliste. `smart_basket()` und `v_consumption_cycle` sind schwer: nicht bei jedem Neuladen der Seite rechnen.
 - Geplant oder Impulskauf (`purchase_intent`) braucht feste Reihenfolge beim Neurechnen, sonst hängt das Ergebnis vom Handy ab.
 
 **M7 Übernahme alter Daten (nicht begonnen).** Wichtigste Vorarbeit:

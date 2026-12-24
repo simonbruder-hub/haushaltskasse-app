@@ -8,7 +8,7 @@ Haushaltskasse für zwei: Belege erfassen und scannen, Ausgleich, Budget, Preise
 
 - Farben, Schriften, Bausteine, Bewegungen und das Menü «Alle Apps» kommen von ViaTempo (`src/gemeinsam/`, Kopien, geholt mit
   `npm run gemeinsam`); die Farbe von Haushalt ist Beere. Hell und Dunkel gelten für alle Apps gemeinsam.
-- **Handy:** Leiste unten mit Übersicht, Belege, Erfassen, Ausgleich und Mehr; «Speichern» bleibt beim Erfassen sichtbar.
+- **Handy:** Leiste unten mit Übersicht, Belege, Erfassen, Einkauf und Mehr (Ausgleich steht zuoberst auf der Übersicht und unter «Mehr»); «Speichern» bleibt beim Erfassen sichtbar.
 - **Laptop:** alle Bereiche im Kopf, Inhalt in zwei Spalten; beim Erfassen steht rechts, wer was trägt.
 - Löschen braucht zwei Schritte oder gedrückt halten. Zurück führt an die Stelle, an der man war.
 - Jede Seite besteht die Prüfung auf Barrierefreiheit (axe) in Hell und Dunkel, auch auf einem schmalen Handy (320 Pixel).
@@ -90,6 +90,14 @@ Alles unter **Mehr → Budget und Planung** (Reiter):
 - **50/30/20** pro Person und Monat: Bedarf, Wünsche, Gespart (Überweisungen auf eigene Sparkonten), nicht verplant, gegen das Einkommen.
 - **Übersicht:** Karte «Das darfst du heute noch ausgeben» und Kündigungsfristen.
 
+## Einkaufsliste (M6)
+
+- **Eintippen:** Enter setzt den Eintrag auf die Liste, das Feld ist gleich bereit für den nächsten. Kopierter Text wird pro Zeile ein Eintrag, auch der Einkaufszettel aus dem Kochbuch. Nichts steht doppelt darauf.
+- **Abhaken:** Die ganze Zeile ist der Knopf. Sie bleibt kurz an ihrem Platz und wandert dann in den Wagen; nochmals antippen holt sie zurück.
+- **Für beide:** Mit eingerichtetem Abgleich haben beide Handys dieselbe Liste. Solange sie offen ist, schaut die App alle 20 Sekunden nach. Ohne Abgleich lässt sie sich als Text teilen und beim anderen einfügen.
+- **Bekannte Produkte:** «Auf die Einkaufsliste» beim Produkt und beim Preis prüfen; die Liste zeigt den günstigsten Laden, sobald Preise aus zwei Läden da sind.
+- **Übersicht:** was noch fehlt. Am Handy führt langes Drücken auf das App-Symbol direkt zur Liste.
+
 ## Architektur
 
 ```
@@ -109,10 +117,11 @@ Browser (Handy)                              Supabase (eigenes Projekt)
   - Push: Upserts in Tabellenreihenfolge, Löschungen umgekehrt.
   - Pull: Zeilen mit `updated_at` (Serverzeit) nach dem Cursor, mit 30 s Überlappung, dazu das Löschprotokoll `sync_tombstone`.
   - Übernommen wird ohne Trigger (`session_replication_role = replica`). Unveränderte Zeilen werden übersprungen.
-  - Bei Konflikten gewinnt die letzte Änderung. Lokale, noch nicht gesendete Änderungen werden nie überschrieben.
+  - Bei Konflikten gewinnt die letzte Änderung. Lokale, noch nicht gesendete Änderungen werden nie überschrieben. Ändert ein Handy eine Zeile, die das andere gelöscht hat, bleibt sie überall.
+  - Die offene Einkaufsliste holt nur ihre zwei Tabellen (`sync([…])`), der nächste ganze Abgleich holt den Rest.
 - **Abgeleitete Tabellen** (Anteile, Zahlungsanteile, Preisbeobachtungen) werden nicht synchronisiert. Jedes Handy berechnet sie nach dem Abgleich selbst (`sync_after_pull`).
 - **Aktualisierung der Oberfläche** (`src/db/client.ts`): Jede lokale Änderung schreibt in `_outbox`, jeder Abgleich meldet sich. Auf dieses eine Signal laden die Abfragen der Seiten neu. Das ist rund zehnmal schneller als eine Live-Abfrage pro Komponente.
-- **Datenbank-Versionen** (`src/db/migrations.ts`): Beim Start spielt die App fehlende Versionen ein (v1 = M1 … v4 = M4). Vorhandene Daten bleiben erhalten.
+- **Datenbank-Versionen** (`src/db/migrations.ts`): Beim Start spielt die App fehlende Versionen ein (v1 = M1 … v6 = Einkaufsliste). Vorhandene Daten bleiben erhalten.
 - **Sicher speichern** (`src/db/worker.ts`): Abfragen warten nicht auf IndexedDB (sonst wäre jede rund 0,3 s langsamer). Nach jeder Benutzeraktion schreibt die App aber alles fest; erst dann erscheint «Gespeichert». Geht die App in den Hintergrund, schreibt sie ebenfalls.
 - **Scanner** (`src/scan/`): `ki.ts` ruft die Claude-API direkt vom Handy auf (offizielles SDK, Structured Outputs nach `docs/scanner/receipt_extraction.schema.json`, Systemprompt `docs/scanner/system_prompt_beleg.md`, eine Reparatur-Runde bei falschen Summen). `pruefen.ts` prüft deterministisch, `entwurf.ts` baut den Prüf-Dialog und lernt beim Speichern (`produkt_sichern`, `confirm_alias`). `ocr.ts` lädt bei Bedarf `../ocr/` und `../bon.js` der alten App. Fotos liegen in IndexedDB (`dateien.ts`), in der Datenbank steht nur der Verweis (`attachment`).
 - **Server-Stand** (`app_schema_version()`): Vor dem Abgleich prüft die App, ob die Datenbank auf Supabase mindestens ihren Stand hat. Fehlt eine Migration, sendet sie nichts und nennt die Dateien, die auszuführen sind.
@@ -138,7 +147,7 @@ Browser (Handy)                              Supabase (eigenes Projekt)
 ## Supabase einrichten (einmalig, ca. 10 Minuten)
 
 1. Auf [supabase.com](https://supabase.com) ein Konto anlegen und ein **neues Projekt** erstellen. Den kostenlosen Plan wählen, als Region eine möglichst nahe (z. B. Zürich oder Frankfurt). Das Datenbank-Passwort gut aufbewahren.
-2. **SQL Editor** → «New query» → den Inhalt von `supabase/migrations/20261014000000_m1_fundament.sql` einfügen → **Run**. Danach genauso `…_m2_belege.sql`, `…_m3_scanner.sql`, `…_m4_produkte.sql` und `…_m5_budget.sql`, in dieser Reihenfolge.
+2. **SQL Editor** → «New query» → den Inhalt von `supabase/migrations/20261014000000_m1_fundament.sql` einfügen → **Run**. Danach genauso `…_m2_belege.sql`, `…_m3_scanner.sql`, `…_m4_produkte.sql`, `…_m5_budget.sql` und `…_m6_einkaufsliste.sql`, in dieser Reihenfolge.
    - Wer schon eingerichtet hat, führt nur die noch fehlenden Dateien aus. Fehlt eine, sagt die App beim Abgleich, welche.
 3. **Authentication → Email Templates:**
    - In den Vorlagen **«Confirm signup»** und **«Magic Link»** den Code einfügen, z. B. `<p>Dein Code: <b>{{ .Token }}</b></p>`.
@@ -170,4 +179,4 @@ Mit lokalem PostgreSQL und PostgREST (`POSTGREST_BIN=/pfad/postgrest`) laufen zu
 
 Beides läuft bei jedem Pull Request auf GitHub (`.github/workflows/haushalt.yml`), auch ohne PostgREST auf dem eigenen Rechner.
 
-Weitere Browser-Tests: `ansicht.spec.ts` (jede Seite in Hell und Dunkel: axe, Knopfgrössen, Rand), `m3.spec.ts` (Scanner mit simulierter Claude-API und echter Offline-Erkennung), `kamera.spec.ts` (Dokumentscanner mit künstlicher Kamera), `m4.spec.ts` (Strichcode mit künstlicher Kamera, simuliertes OpenFoodFacts, Regalpreis, Alarm), `m5.spec.ts` (Budget, Fixkost, Dauerauftrag, Übersicht), `pages.spec.ts` (Aufbau wie GitHub Pages, Texterkennung offline), `update.spec.ts` (Update von M1, M2 und M3 mit vorhandenen Daten).
+Weitere Browser-Tests: `ansicht.spec.ts` (jede Seite in Hell und Dunkel: axe, Knopfgrössen, Rand), `einkauf.spec.ts` (Einkaufsliste, auch mit Tastatur und ohne Netz), `m3.spec.ts` (Scanner mit simulierter Claude-API und echter Offline-Erkennung), `kamera.spec.ts` (Dokumentscanner mit künstlicher Kamera), `m4.spec.ts` (Strichcode mit künstlicher Kamera, simuliertes OpenFoodFacts, Regalpreis, Alarm), `m5.spec.ts` (Budget, Fixkost, Dauerauftrag, Übersicht), `pages.spec.ts` (Aufbau wie GitHub Pages, Texterkennung offline), `update.spec.ts` (Update von M1, M2 und M3 mit vorhandenen Daten).
