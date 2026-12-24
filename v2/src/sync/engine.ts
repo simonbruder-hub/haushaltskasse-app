@@ -66,7 +66,7 @@ export class SyncEngine {
     return result;
   }
 
-  /** Der Server muss mindestens den Datenbank-Stand dieses Handys haben, sonst fehlen dort neue Spalten. */
+  /** Der Server muss mindestens den Datenbank-Stand dieses Geräts haben, sonst fehlen dort neue Spalten. */
   private async pruefeServer() {
     if (this.serverGeprueft) return;
     const lokal = (await this.db.query<{ v: number }>(`select coalesce(max(version), 0)::int as v from _schema_version`)).rows[0].v;

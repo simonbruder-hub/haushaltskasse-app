@@ -3,7 +3,7 @@ import type { Remote, Tombstone } from "./types";
 
 /**
  * Test-Gegenstelle: ein Server-PGlite mit server.sql. Jeder Aufruf läuft wie bei PostgREST als Rolle
- * «authenticated» mit der Benutzer-ID im JWT – Row Level Security greift also genau wie bei Supabase.
+ * «authenticated» mit der Benutzer-ID im JWT, Row Level Security greift also genau wie bei Supabase.
  */
 export class PGliteRemote implements Remote {
   constructor(private server: Db, private userId: string) {}

@@ -1,0 +1,28 @@
+/* Farben des Haushalts. Der Akzent ist Beere (Entscheid vom 15.12.2026): für «Erfassen», Links, den Fokus und was
+   gerade aktiv ist; --wald heisst er in den gemeinsamen Bausteinen. Die sechs Arten von Konten haben je eine eigene Farbe:
+   Schrift und Symbol auf hellem Grund derselben Farbe. kontrast.test.ts rechnet alle Paare nach. */
+:root {
+  --akzent: light-dark(#A33266, #F28CBA);
+  --akzent-ink: light-dark(#FFFFFF, #2A0D1B);
+  --wald: var(--akzent);
+  --tint: light-dark(#F7E6EE, #33202B);
+
+  --gut: light-dark(#137A3D, #4CC77D);
+  --warn: light-dark(#8A5700, #E5A53D);
+  --gut-bg: light-dark(#E3F1E5, #17301F);
+  --warn-bg: light-dark(#FBEFD6, #35290F);
+  --rot-bg: light-dark(#FBE7E4, #3A211F);
+
+  --k-leben: light-dark(#1C6A4F, #6FCAA4); --k-leben-bg: light-dark(#DFEDE5, #1B3027);
+  --k-privat: light-dark(#3F5A69, #9FB6C4); --k-privat-bg: light-dark(#E1E9ED, #202B32);
+  --k-sparen: light-dark(#7D5200, #E3AB4A); --k-sparen-bg: light-dark(#F6EBD3, #33291A);
+  --k-freizeit: light-dark(#5543C4, #A99EF0); --k-freizeit-bg: light-dark(#E9E6FA, #26233D);
+  --k-kind: light-dark(#A13E1B, #F2A27E); --k-kind-bg: light-dark(#FAE6DD, #3B241A);
+  --k-zweck: light-dark(#1B6A7B, #6FCFE2); --k-zweck-bg: light-dark(#DDEEF2, #17313A);
+}
+.k-leben { --k: var(--k-leben); --k-bg: var(--k-leben-bg); }
+.k-privat { --k: var(--k-privat); --k-bg: var(--k-privat-bg); }
+.k-sparen { --k: var(--k-sparen); --k-bg: var(--k-sparen-bg); }
+.k-freizeit { --k: var(--k-freizeit); --k-bg: var(--k-freizeit-bg); }
+.k-kind { --k: var(--k-kind); --k-bg: var(--k-kind-bg); }
+.k-zweck { --k: var(--k-zweck); --k-bg: var(--k-zweck-bg); }

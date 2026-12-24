@@ -1,0 +1,111 @@
+/* ViaTempo: Tokens (Aufgabe 9, Schritt 3). Die eine Quelle für Farben, Schrift, Abstände, Radien und Bewegung.
+   Seiten binden zuerst tokens.css und dann bausteine.css ein. Alle Werte mit Beispielen: /apps/stil/
+   Alle Apps stehen darauf (seit Auftrag 25, 24.12.2026).
+
+   Hell und dunkel: light-dark() folgt dem Gerät; data-theme="light" oder "dark" auf <html> erzwingt eines.
+   Kontraste prüft startseite/test_bau.py: Text mindestens 4.5:1, Ränder und Fokus mindestens 3:1. */
+
+@font-face { font-family: "Bricolage Grotesque"; src: url("schriften/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("schriften/atkinson-hyperlegible-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("schriften/atkinson-hyperlegible-400-kursiv.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("schriften/atkinson-hyperlegible-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Martian Mono"; src: url("schriften/martian-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+
+  /* Flächen: 60 % Hintergrund, 30 % Zonen */
+  --bg: light-dark(#FBFAF7, #0F1411);
+  --zone: light-dark(#F2F0EA, #161D18);
+  --tint: light-dark(#E5EFE7, #17251C);
+
+  /* Schrift: Haupttext, Nebentext, leiser Text */
+  --ink: light-dark(#1C201D, #E9ECE7);
+  --ink2: light-dark(#3E443F, #C9CFC9);
+  --muted: light-dark(#5B625C, #9BA49C);
+
+  /* Linien: line nur zum Trennen, line2 für Ränder von Bedienelementen */
+  --line: light-dark(#E2DFD7, #253029);
+  --line2: light-dark(#858A84, #6E7A71);
+
+  /* Die eine Akzentfarbe (10 %): Fokus, aktiver Zustand, Marke */
+  --wald: light-dark(#2E7550, #7CC795);
+
+  /* Rot nur als Signal: Löschen, Fehler und gemerkte Favoriten (Herz); als Text mindestens 4.5:1 */
+  --rot: light-dark(#B42318, #F28B82);
+
+  /* Hauptknopf: dunkel statt farbig */
+  --btn: light-dark(#1C201D, #E9ECE7);
+  --btn-ink: light-dark(#FBFAF7, #0F1411);
+
+  /* Fugen in den Zeichen haben die Farbe der Fläche darunter; Flächen setzen --gap neu */
+  --gap: var(--bg);
+
+  /* Farben der Zeichen (gleich wie gemeinsam/logo/logo.py): dunkel, mittel, hell. Nur als Erkennungszeichen,
+     nie für Text oder Hauptknöpfe. «via» ist ViaTempo selbst. */
+  --app-via-d: #173F2C; --app-via-m: #2E7550; --app-via-l: #7CC795;
+  --app-taktwerk-d: #7A1E14; --app-taktwerk-m: #C63A29; --app-taktwerk-l: #F08A78;
+  --app-lernlabor-d: #13306F; --app-lernlabor-m: #2456C9; --app-lernlabor-l: #7FA6F2;
+  --app-kochbuch-d: #6E3410; --app-kochbuch-m: #B9581B; --app-kochbuch-l: #F0A060;
+  --app-haushalt-d: #5C1838; --app-haushalt-m: #A33266; --app-haushalt-l: #F28CBA;
+  --app-lohnrechner-d: #3A2378; --app-lohnrechner-m: #6A46C9; --app-lohnrechner-l: #B39CF2;
+  --app-bewerben-d: #5C4510; --app-bewerben-m: #A57A12; --app-bewerben-l: #E9C35B;
+  --app-lernen-d: #0A3A4C; --app-lernen-m: #0E6F8A; --app-lernen-l: #68C6E0;
+  --app-sprachen-d: #4D3A00; --app-sprachen-m: #9A7200; --app-sprachen-l: #FFCD2E;
+  --app-planer-d: #173F2C; --app-planer-m: #2E7550; --app-planer-l: #7CC795;
+  --app-studyhub-d: #3F4A14; --app-studyhub-m: #6F7F1F; --app-studyhub-l: #C2D16A;
+  --app-spiele-d: #063F3A; --app-spiele-m: #0B8074; --app-spiele-l: #5CD6C4;
+
+  /* Schriften: Titel mit Charakter, Text gut lesbar, Mono für Werte und Code */
+  --schrift-titel: "Bricolage Grotesque", system-ui, sans-serif;
+  --schrift-text: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --schrift-mono: "Martian Mono", ui-monospace, monospace;
+
+  /* Schriftgrössen: Titel in normaler Stärke, die Grösse trägt die Hierarchie (Titel in Schritten von rund 1.3) */
+  --groesse-klein: 14px;                          /* Pillen, Tastenkürzel */
+  --groesse-fein: 16px;                           /* Nebentext, Bedienelemente */
+  --groesse-text: 17px;                           /* Fliesstext */
+  --groesse-lead: clamp(18px, 1.5vw, 21px);       /* Einleitung */
+  --groesse-name: 20px;                           /* Namen in Listen */
+  --groesse-t4: clamp(22px, 2.2vw, 28px);         /* kleine Titel */
+  --groesse-t3: clamp(28px, 3.6vw, 48px);
+  --groesse-t2: clamp(36px, 5vw, 64px);           /* Abschnitte */
+  --groesse-t1: clamp(44px, 6vw, 80px);           /* Seitentitel */
+
+  /* Abstände: nur Vielfache von 4, meist von 8 */
+  --abstand-4: 4px;
+  --abstand-8: 8px;
+  --abstand-12: 12px;
+  --abstand-16: 16px;
+  --abstand-24: 24px;
+  --abstand-32: 32px;
+  --abstand-48: 48px;
+  --abstand-64: 64px;
+  --abstand-96: 96px;
+  --abstand-128: 128px;
+
+  /* Radien */
+  --radius-s: 8px;
+  --radius-m: 16px;
+  --radius-l: 28px;
+  --radius-rund: 999px;
+
+  /* Ziele: alles Klickbare mindestens 44 px, Hauptknöpfe 48 px */
+  --ziel: 44px;
+  --ziel-gross: 48px;
+
+  /* Bewegung: kurz für Farben, federnd für Knöpfe, sanft für Bilder; ohne Bewegung (prefers-reduced-motion)
+     schaltet bausteine.css alles ab */
+  --dauer-kurz: 150ms;
+  --dauer-mittel: 300ms;
+  --dauer-lang: 600ms;
+  --kurve-feder: cubic-bezier(.3, 1.6, .5, 1);
+  --kurve-sanft: cubic-bezier(.2, .8, .2, 1);
+
+  /* Breite der Seite; Platz oben für den schwebenden Kopf (.leiste: 56 px hoch, je 8 px Abstand) */
+  --max: 1200px;
+  --pad: max(20px, 4vw);
+  --leiste: 72px;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }

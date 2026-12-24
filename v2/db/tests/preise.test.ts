@@ -39,14 +39,14 @@ let kats: { id: string; name: string; default_cost_account_id: string | null }[]
 const eins = async <T>(sql: string, p: unknown[] = []) => (await d.query<T>(sql, p)).rows[0];
 async function buchen(laden: string, datum: string, zeilen: Z[]) {
   const e = await entwurfBauen(d, { household: H, extraktion: bon(laden, datum, zeilen), quelle: "ki", kanal: "receipt_image", abweichungen: [], heute: "2026-10-15", datei: null, protokoll: null });
-  const sp = konten.find((k) => k.name === "Simon Privat")!;
+  const sp = konten.find((k) => k.name === "Noah Privat")!;
   return { e, id: await entwurfSpeichern(d, e, { household: H, konto: sp.id, konten, ich: sp.owners[0].person_id, kategorien: kats }) };
 }
 const produkt = async (name: string) => (await eins<{ id: string }>(`select id from master_product where household_id = $1 and name = $2 and deleted_at is null`, [H, name])).id;
 
 beforeAll(async () => {
   d = await handy();
-  await d.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [H]);
+  await d.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H]);
   konten = (await d.query<Konto>(KONTEN_SQL, [H])).rows;
   kats = (await d.query<{ id: string; name: string; default_cost_account_id: string | null }>(`select id, name, default_cost_account_id from category where household_id = $1`, [H])).rows;
 });
@@ -182,10 +182,10 @@ describe("Regalpreise und Preisvergleich", () => {
 });
 
 describe("Abgleich: Artikel, Regalpreise und «gelesen» kommen aufs andere Handy", () => {
-  test("Eliana sieht denselben Preisvergleich und dieselben gelesenen Alarme", async () => {
+  test("Lea sieht denselben Preisvergleich und dieselben gelesenen Alarme", async () => {
     const srv = await server();
     const SIMON = randomUUID(), ELIANA = randomUUID();
-    const simon = (await eins<{ id: string }>(`select id from person where household_id = $1 and display_name = 'Simon'`, [H])).id;
+    const simon = (await eins<{ id: string }>(`select id from person where household_id = $1 and display_name = 'Noah'`, [H])).id;
     await d.query(`insert into household_member (household_id, user_id, role, person_id) values ($1, $2, 'owner', $3)`, [H, SIMON, simon]);
     const a = new SyncEngine(d, new PGliteRemote(srv, SIMON));
     expect((await a.sync()).error).toBeUndefined();
@@ -201,7 +201,7 @@ describe("Abgleich: Artikel, Regalpreise und «gelesen» kommen aufs andere Hand
       `select produkt, kind::text, seen_at is not null as gelesen from v_price_alert where household_id = $1 order by produkt`, [H])).rows;
     expect(await alarme(b)).toEqual(await alarme(d));
     expect((await alarme(b)).find((x) => x.produkt === "Kaffeebohnen")?.gelesen).toBe(true);
-    // Regalpreis auf Elianas Handy löschen → nach dem Abgleich auch bei Simon weg, samt Preisbeobachtung
+    // Regalpreis auf Leas Handy löschen → nach dem Abgleich auch bei Noah weg, samt Preisbeobachtung
     await b.query(`delete from shelf_price where household_id = $1`, [H]);
     expect((await new SyncEngine(b, new PGliteRemote(srv, ELIANA)).sync()).error).toBeUndefined();
     expect((await a.sync()).error).toBeUndefined();

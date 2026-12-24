@@ -13,8 +13,8 @@ type Reiter = (typeof REITER)[number][0];
 export function Budget({ reiter = "" }: { reiter?: string }) {
   const aktuell: Reiter = REITER.some(([k]) => k === reiter) ? (reiter as Reiter) : "";
   return (
-    <Seite eyebrow="Mehr" titel="Budget und Planung" zurueck="mehr">
-      <Seg label="Bereich" wert={aktuell} onChange={(k) => go(k ? `budget/${k}` : "budget")} optionen={REITER.map(([k, t]) => [k, t] as [Reiter, string])} />
+    <Seite titel="Budget und Planung" zurueck="mehr" reiter>
+      <div className="justify-self-start max-w-full"><Seg label="Bereich" wert={aktuell} onChange={(k) => go(k ? `budget/${k}` : "budget")} optionen={REITER.map(([k, t]) => [k, t] as [Reiter, string])} /></div>
       {aktuell === "" && <Budgets />}
       {aktuell === "fixkosten" && <Fixkosten />}
       {aktuell === "sparziele" && <Sparziele />}

@@ -18,8 +18,12 @@ const SECRET = "test-secret-nur-fuer-den-nachbau-mindestens-32-zeichen";
 let rest: ChildProcess | null = null;
 let proxy: http.Server | null = null;
 
-const alsPostgres = (cmd: string, args: string[]) =>
-  execFileSync("runuser", ["-u", "postgres", "--", cmd, ...args], { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+// PostgreSQL startet nicht als root: im Container darum als Benutzer «postgres», sonst als man selbst
+const root = process.getuid?.() === 0;
+const alsPostgres = (cmd: string, args: string[]) => {
+  const [programm, ...rest] = root ? ["runuser", "-u", "postgres", "--", cmd, ...args] : [cmd, ...args];
+  return execFileSync(programm, rest, { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+};
 const psql = (db: string, sql: string) => alsPostgres(`${PG_BIN}/psql`, ["-h", DIR, "-p", String(PG_PORT), "-U", "postgres", "-d", db, "-v", "ON_ERROR_STOP=1", "-q", "-c", sql]);
 const psqlDatei = (db: string, datei: string) => alsPostgres(`${PG_BIN}/psql`, ["-h", DIR, "-p", String(PG_PORT), "-U", "postgres", "-d", db, "-v", "ON_ERROR_STOP=1", "-q", "-f", datei]);
 
@@ -35,7 +39,7 @@ export async function starten(migrationsOrdner: string) {
   stoppen();
   rmSync(DIR, { recursive: true, force: true });
   mkdirSync(DIR, { recursive: true });
-  execFileSync("chown", ["postgres:postgres", DIR]);
+  if (root) execFileSync("chown", ["postgres:postgres", DIR]);
   alsPostgres(`${PG_BIN}/initdb`, ["-D", `${DIR}/data`, "-A", "trust", "-U", "postgres", "--no-sync", "-E", "UTF8", "--locale=C.UTF-8"]);
   alsPostgres(`${PG_BIN}/pg_ctl`, ["-D", `${DIR}/data`, "-o", `-p ${PG_PORT} -k ${DIR} -c listen_addresses=localhost -c fsync=off`, "-l", `${DIR}/log`, "-w", "start"]);
   psql("postgres", "create database haushalt");
@@ -54,7 +58,7 @@ export async function starten(migrationsOrdner: string) {
     const kopie = `${DIR}/${name}`;
     execFileSync("cp", [`${migrationsOrdner}/${name}`, kopie]);
     chmodSync(kopie, 0o644);
-    execFileSync("chown", ["postgres:postgres", kopie]);
+    if (root) execFileSync("chown", ["postgres:postgres", kopie]);
     psqlDatei("haushalt", kopie);
   }
 

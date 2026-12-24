@@ -15,11 +15,11 @@ export interface Konto {
 export interface Person { id: string; display_name: string; role: "adult" | "child"; birth_date: string | null; sort: number; color: string | null; archived_at: string | null }
 
 export const KONTO_ART: Record<Kind, { name: string; text: string }> = {
-  leben: { name: "Gemeinsam leben", text: "Essen, Haushalt, Wohnen, Ferien – alles, was ihr gemeinsam bezahlt" },
+  leben: { name: "Gemeinsam leben", text: "Essen, Haushalt, Wohnen, Ferien: alles, was ihr gemeinsam bezahlt" },
   privat: { name: "Privatkonto", text: "Lohnkonto einer Person" },
   sparen: { name: "Sparen", text: "Rücklagen und Sparziele" },
   freizeit: { name: "Freizeit", text: "Persönliche Ausgaben, frei verfügbar" },
-  kind: { name: "Kind", text: "Kosten oder Ersparnisse für ein Kind – getragen von euch beiden" },
+  kind: { name: "Kind", text: "Kosten oder Ersparnisse für ein Kind, getragen von euch beiden" },
   zweck: { name: "Zweck-Konto", text: "Für alles andere: Auto, Haus, Hochzeit …" },
 };
 export const STATUS_TEXT: Record<Status, string> = { virtual: "Topf ohne eigenes Konto", active: "Echtes Konto", closed: "Geschlossen" };

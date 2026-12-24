@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Icon } from "../ui/Icon";
+import { Vollbild } from "../ui/kit";
 import { gtinGueltig, normalisieren } from "./ean";
 import { strichcodeLeser } from "./strichcode";
 
@@ -20,7 +20,6 @@ export function EanScanner({ onCode, onAbbrechen, titel = "Strichcode scannen" }
   useEffect(() => {
     let aus = false, stream: MediaStream | null = null, t = 0, letzter = "";
     const leinwand = document.createElement("canvas");
-    document.body.style.overflow = "hidden";
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("keine Kamera");
@@ -28,7 +27,7 @@ export function EanScanner({ onCode, onAbbrechen, titel = "Strichcode scannen" }
       } catch (e) {
         if (aus) return;
         setTippen(true);
-        setHinweis({ text: e instanceof DOMException && e.name === "NotAllowedError" ? "Kein Zugriff auf die Kamera – Nummer eintippen." : "Keine Kamera – Nummer eintippen.", art: "fehler" });
+        setHinweis({ text: e instanceof DOMException && e.name === "NotAllowedError" ? "Kein Zugriff auf die Kamera. Bitte die Nummer eintippen." : "Keine Kamera gefunden. Bitte die Nummer eintippen.", art: "fehler" });
         return;
       }
       if (aus) { stream.getTracks().forEach((x) => x.stop()); return; }
@@ -42,7 +41,7 @@ export function EanScanner({ onCode, onAbbrechen, titel = "Strichcode scannen" }
       } catch { /* egal */ }
       let leser;
       try { leser = await strichcodeLeser(); } catch {
-        if (!aus) { setTippen(true); setHinweis({ text: "Der Strichcode-Leser liess sich nicht laden – Nummer eintippen.", art: "fehler" }); }
+        if (!aus) { setTippen(true); setHinweis({ text: "Der Leser für Strichcodes liess sich nicht laden. Bitte die Nummer eintippen.", art: "fehler" }); }
         return;
       }
       if (aus) return;
@@ -75,37 +74,35 @@ export function EanScanner({ onCode, onAbbrechen, titel = "Strichcode scannen" }
       aus = true; clearTimeout(t);
       stream?.getTracks().forEach((x) => x.stop());
       track.current = null;
-      document.body.style.overflow = "";
     };
   }, []);
 
   const eingabe = normalisieren(nummer.replace(/\D/g, ""));
   const gueltig = gtinGueltig(eingabe);
-  return createPortal(
-    <div className="scanner" role="dialog" aria-modal="true" aria-label={titel}>
+  return (
+    <Vollbild className="scanner" label={titel} onClose={onAbbrechen}>
       <video ref={video} playsInline muted autoPlay />
       <div className="ean-rahmen" aria-hidden="true"><span /></div>
       <div className="sc-oben">
-        <button type="button" className="sc-rund" aria-label="Schliessen" onClick={onAbbrechen}><Icon name="x" size={22} /></button>
+        <button type="button" className="sc-rund" aria-label="Schliessen" onClick={onAbbrechen}><Icon name="x" /></button>
         <span className={`sc-hinweis ${hinweis.art ?? ""}`} role="status">{hinweis.text}</span>
         {licht != null
-          ? <button type="button" className={`sc-rund ${licht ? "an" : ""}`} aria-label="Licht" aria-pressed={licht}
+          ? <button type="button" className="sc-rund" aria-label="Licht" aria-pressed={licht}
               onClick={() => { const an = !licht; setLicht(an); track.current?.applyConstraints({ advanced: [{ torch: an } as MediaTrackConstraintSet] }).catch(() => undefined); }}>
-              <Icon name="licht" size={22} /></button>
-          : <span className="w-11" />}
+              <Icon name="licht" /></button>
+          : <span className="sc-platz" />}
       </div>
       <div className="sc-unten">
         {tippen
-          ? <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); if (gueltig) onCode(eingabe); }}>
-              <input className="input mono !text-[18px] !bg-white !text-[#10251b]" inputMode="numeric" autoFocus aria-label="EAN-Nummer"
-                placeholder="z. B. 7610200337030" value={nummer} onChange={(e) => setNummer(e.target.value)} />
-              {nummer.replace(/\D/g, "").length >= 8 && !gueltig && <p className="sc-tipp !text-[#ffb4a8]">Die Prüfziffer stimmt nicht – bitte die Nummer kontrollieren.</p>}
-              <button className="btn btn-primary btn-big" disabled={!gueltig}><Icon name="haken" />Übernehmen</button>
+          ? <form className="sc-formular" onSubmit={(e) => { e.preventDefault(); if (gueltig) onCode(eingabe); }}>
+              <input className="input mono" inputMode="numeric" autoFocus aria-label="EAN-Nummer"
+                placeholder="zum Beispiel 7610200337030" value={nummer} onChange={(e) => setNummer(e.target.value)} />
+              {nummer.replace(/\D/g, "").length >= 8 && !gueltig && <p className="sc-tipp text-rot">Die Prüfziffer stimmt nicht. Bitte die Nummer kontrollieren.</p>}
+              <button className="btn btn-primary btn-big" disabled={!gueltig}>Übernehmen</button>
             </form>
-          : <button type="button" className="sc-pill justify-self-center" onClick={() => setTippen(true)}><Icon name="stift" size={16} />Nummer eintippen</button>}
-        <p className="sc-tipp">EAN-Strichcode auf der Packung, nicht der Regal-Etikette.</p>
+          : <button type="button" className="sc-pill justify-self-center" onClick={() => setTippen(true)}><Icon name="stift" size={18} />Nummer eintippen</button>}
+        <p className="sc-tipp">Gemeint ist der Strichcode auf der Packung, nicht der auf dem Preisschild am Regal.</p>
       </div>
-    </div>,
-    document.body,
+    </Vollbild>
   );
 }

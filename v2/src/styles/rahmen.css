@@ -1,0 +1,123 @@
+/* Rahmen: schwebender Kopf (gemeinsam/bausteine.css), Seite und am Handy die Leiste unten in Reichweite des Daumens */
+:root { --unten: 0px; }
+.app { min-height: 100dvh; padding-top: env(safe-area-inset-top, 0px); }
+.main { padding-block: var(--abstand-24) var(--abstand-96); }
+.main:focus { outline: none; }
+
+/* Kopf */
+.kopf .marke { min-width: var(--ziel); min-height: var(--ziel); margin-right: var(--abstand-16); }
+.vt-zeichen { flex: none; display: block; width: 36px; height: 36px; overflow: visible;
+  --d: light-dark(var(--app-haushalt-d), var(--app-haushalt-l)); --m: var(--app-haushalt-m); --l: light-dark(var(--app-haushalt-l), color-mix(in srgb, var(--app-haushalt-l), #FFFFFF 50%)); }
+.kopf-luft { flex: 1; }
+.kopf-reiter { display: flex; }
+.kopf-reiter .reiter { display: inline-flex; align-items: center; min-height: var(--ziel); padding: 0 14px; border-radius: var(--radius-rund); color: var(--ink2); font-size: var(--groesse-fein); white-space: nowrap; text-decoration: none; transition: color var(--dauer-kurz); }
+.kopf-reiter .reiter:hover { color: var(--ink); }
+.kopf-reiter .reiter[aria-current] { background: var(--btn); color: var(--btn-ink); }
+.kopf-reiter .icon { display: none; }
+/* «Erfassen» ist die eine Aktion, die in jeder Ansicht bereitsteht: im Kopf und unten in der Leiste in Beere */
+.kopf .btn-primary { min-height: var(--ziel); padding: 0 var(--abstand-16) 0 var(--abstand-12); background: var(--akzent); color: var(--akzent-ink); }
+.kopf .btn-primary:hover { background: color-mix(in srgb, var(--akzent) 88%, var(--ink)); }
+.kopf .leiste-knopf { border: 0; }
+.sync { position: relative; padding: 0; background: transparent; }
+.sync[data-stand=bereit] .icon { color: var(--gut); }
+.sync[data-stand=wartet] .icon { color: var(--warn); }
+.sync[data-stand=fehler] .icon { color: var(--rot); }
+.sync[data-stand=aus] .icon { color: var(--muted); }
+.sync[data-stand=laeuft] .icon { color: var(--gut); animation: drehen 1.4s linear infinite; }
+@keyframes drehen { to { rotate: 360deg; } }
+.sync b { position: absolute; top: 2px; right: 0; min-width: 18px; padding: 0 5px; border-radius: var(--radius-rund); background: var(--btn); color: var(--btn-ink); font-size: 12px; line-height: 18px; text-align: center; }
+
+/* Titel der Seite */
+.seite { display: grid; gap: var(--abstand-32); }
+.seite-kopf { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--abstand-16) var(--abstand-24); }
+/* Der Pfeil zurück steht auf der Höhe des Titels, was darüber und darunter steht, beginnt mit dem Titel */
+.seite-titel { flex: 1 1 260px; }
+.seite-titel.mit-pfeil { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--abstand-8); align-items: center; }
+.seite-titel.mit-pfeil > :not(.icon-btn) { grid-column: 2; }
+.seite-titel h1 { font-size: var(--groesse-t3); overflow-wrap: anywhere; }
+.seite-titel .icon-btn { grid-column: 1; margin: min(0px, (var(--groesse-t3) * 1.06 - var(--ziel)) / 2) 0 min(0px, (var(--groesse-t3) * 1.06 - var(--ziel)) / 2) -12px; }
+.seite-titel p:not(.eyebrow) { max-width: 60ch; margin-top: var(--abstand-8); color: var(--ink2); font-size: var(--groesse-fein); }
+@media (min-width: 900px) {
+  .seite-titel.reiter-seite { display: block; }
+  .seite-titel.reiter-seite .icon-btn { display: none; }
+}
+.abschnitt { display: grid; align-content: start; gap: var(--abstand-16); }
+/* Knopf oder Link neben der Überschrift macht die Zeile nicht höher: so stehen die Überschriften zweier Spalten gleich */
+.abschnitt-kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-16); }
+.abschnitt-kopf > :is(.btn, .icon-btn, .textlink) { flex: none; margin-block: -10px; }
+.abschnitt-kopf h2 { font-size: var(--groesse-t4); }
+.abschnitt-kopf p { max-width: 60ch; margin-top: var(--abstand-4); color: var(--muted); font-size: var(--groesse-fein); line-height: 1.45; }
+
+/* Spalten am Laptop; am Handy steht alles untereinander, in der Reihenfolge des Codes */
+.spalten { display: grid; align-items: start; gap: var(--abstand-32); }
+.spalte { display: grid; align-content: start; gap: var(--abstand-32); }
+.gruppen { display: grid; align-items: start; gap: var(--abstand-32); }
+/* Viele kurze Gruppen (Kategorien): in Spalten gefüllt, damit keine Lücken bleiben */
+.gruppen.dicht { display: block; columns: 3 320px; column-gap: var(--abstand-64); }
+.gruppen.dicht > * { break-inside: avoid; padding-bottom: var(--abstand-32); }
+@media (min-width: 900px) {
+  .spalten { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--abstand-32) var(--abstand-64); }
+  .spalten.gleich { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gruppen { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--abstand-48) var(--abstand-64); }
+  /* Steht im Code (und am Handy) zuerst, am Laptop in der rechten Spalte */
+  .spalten > .rechts { grid-column: 2; grid-row: 1; }
+  .klebt { position: sticky; top: calc(var(--leiste) + var(--abstand-16)); }
+}
+
+/* Speichern bleibt am Handy über der Leiste unten sichtbar */
+.speichern { position: sticky; bottom: calc(var(--unten) + env(safe-area-inset-bottom, 0px)); z-index: 5; margin: 0 calc(-1 * var(--pad)); padding: var(--abstand-12) var(--pad); background: var(--bg); box-shadow: 0 -1px 0 var(--line); }
+.speichern .btn { width: 100%; }
+@media (min-width: 900px) { .speichern { position: static; margin: 0; padding: 0; box-shadow: none; } }
+
+.fussleiste { display: none; }
+@media (max-width: 1199px) {
+  .kopf .alle-apps { padding: 0; background: transparent; }
+  .kopf .alle-apps span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 1059px) { .kopf .marke > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 899px) {
+  :root { --unten: 64px; }
+  .kopf-reiter, .kopf .btn-primary { display: none; }
+  .kopf .marke > span { position: static; width: auto; height: auto; clip-path: none; }
+  .main { padding-block: var(--abstand-16) calc(var(--unten) + var(--abstand-32) + env(safe-area-inset-bottom, 0px)); }
+  .fussleiste { position: fixed; inset: auto 0 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 0 var(--abstand-8) env(safe-area-inset-bottom, 0px);
+    background: color-mix(in srgb, var(--bg) 92%, transparent); box-shadow: 0 -1px 0 var(--line); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  /* bewegung.css macht die Gruppe der Pille relativ, die Leiste bleibt aber unten fest */
+  .fussleiste[data-gleiter] { position: fixed; }
+  .fussleiste[data-gleiter]::before { top: 7px; height: 28px; width: 56px; background: var(--tint); translate: calc(var(--gleiter-x, 0px) + (var(--gleiter-b, 0px) - 56px) / 2) 0; }
+  .fussleiste .reiter { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 64px; color: var(--ink2); font-size: var(--groesse-klein); line-height: 1; text-decoration: none; }
+  .fussleiste .reiter .icon { width: 22px; height: 22px; }
+  .fussleiste .reiter[aria-current], .fussleiste[data-gleiter] > .reiter[aria-current] { color: var(--akzent); font-weight: 700; }
+  .fussleiste .plus { justify-self: center; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--akzent); color: var(--akzent-ink); transition: transform var(--dauer-kurz) var(--kurve-feder); }
+  .fussleiste[data-gleiter] > .plus[aria-current] { background: var(--akzent); color: var(--akzent-ink); }
+  .fussleiste .plus:active { transform: scale(.94); }
+  .fussleiste .plus .icon { width: 26px; height: 26px; }
+}
+@media (max-width: 899px) and (prefers-reduced-transparency: reduce) { .fussleiste { background: var(--bg); } }
+@media (max-width: 359px) { .kopf .marke > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+/* Beim Laden: Platzhalter statt leerer Seite */
+.skelett-gruppe { display: grid; gap: var(--abstand-16); max-width: 640px; }
+.skelett-gruppe .skelett { height: 28px; margin: 0; }
+.laden-zeichen { width: 72px; height: 72px; animation: atmen 1.8s var(--kurve-sanft) infinite alternate; }
+@keyframes atmen { from { opacity: .45; } }
+.neue-version { position: fixed; z-index: 15; inset: calc(var(--leiste) + 8px + env(safe-area-inset-top, 0px)) 0 auto; width: max-content; max-width: calc(100vw - 24px); margin: 0 auto; background: var(--btn); color: var(--btn-ink); box-shadow: none; }
+.neue-version:hover { box-shadow: none; background: color-mix(in srgb, var(--btn) 88%, var(--bg)); }
+.mitte { display: grid; place-items: center; min-height: 100dvh; padding: var(--abstand-24); text-align: center; }
+
+/* Belege: am Laptop steht der Monat mit seiner Summe links und bleibt beim Scrollen stehen */
+.monat { display: grid; gap: var(--abstand-8); }
+.monat-kopf { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 var(--abstand-16); }
+.monat-kopf h2 { font-size: var(--groesse-t4); }
+.monat-kopf .hinweis { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .monat { grid-template-columns: minmax(220px, 3fr) minmax(0, 7fr); gap: var(--abstand-64); padding-top: var(--abstand-16); }
+  .monat-kopf { grid-template-columns: 1fr; align-self: start; gap: var(--abstand-8); position: sticky; top: calc(var(--leiste) + var(--abstand-16)); padding-top: var(--abstand-16); }
+}
+
+/* Formular mit Zusammenfassung: am Laptop zwei Spalten, am Handy eine, dann bleibt der Knopf unten in Reichweite
+   (eine Flexbox, weil sticky in einem Raster nur bis zum Rand der eigenen Zeile reicht) */
+@media (max-width: 899px) {
+  .formular { display: flex; flex-direction: column; align-items: stretch; }
+  .formular > .spalte { display: contents; }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Icon } from "../../ui/Icon";
+import { Vollbild } from "../../ui/kit";
 import * as Bild from "./bild.js";
 import type { Punkt, Quelle } from "./bild.js";
 import { ganz, innen, MODI, modusLaden, modusMerken, verarbeiten, type Modus, type Seite } from "./seite";
@@ -30,8 +30,7 @@ export function Zuschneiden({ roh, start, onFertig, onAbbrechen }: {
   useEffect(() => {
     let weg = false;
     Bild.laden(roh).then((b) => { if (!weg) setBmp(b); }).catch(() => setFehler("Dieses Bild lässt sich nicht öffnen."));
-    document.body.style.overflow = "hidden";
-    return () => { weg = true; document.body.style.overflow = ""; };
+    return () => { weg = true; };
   }, [roh]);
 
   const bild = useMemo<Quelle | null>(() => (bmp ? (drehung ? Bild.drehen(bmp, drehung) : bmp) : null), [bmp, drehung]);
@@ -95,6 +94,14 @@ export function Zuschneiden({ roh, start, onFertig, onAbbrechen }: {
     }
   }
   const loslassen = () => { ziehen.current = null; setLupe(null); };
+  /** Mit den Pfeiltasten um 1 %, mit Umschalt um 5 % */
+  function taste(ev: React.KeyboardEvent, i: number) {
+    const r = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (!r || !ecken) return;
+    ev.preventDefault();
+    const weit = ev.shiftKey ? 0.05 : 0.01, halten = (v: number) => Math.min(1, Math.max(0, v));
+    setEcken(ecken.map((p, k) => (k === i ? { x: halten(p.x + r[0] * weit), y: halten(p.y + r[1] * weit) } : p)));
+  }
 
   function drehen() {
     if (!ecken) return;
@@ -114,22 +121,23 @@ export function Zuschneiden({ roh, start, onFertig, onAbbrechen }: {
     }
   }
 
-  return createPortal(
-    <div className="zuschnitt" role="dialog" aria-modal="true" aria-label="Zuschneiden">
+  return (
+    <Vollbild className="zuschnitt" label="Zuschneiden" onClose={onAbbrechen}>
       <div className="zs-oben">
-        <button type="button" className="sc-rund" aria-label="Abbrechen" onClick={onAbbrechen}><Icon name="x" size={22} /></button>
+        <button type="button" className="sc-rund" aria-label="Abbrechen" onClick={onAbbrechen}><Icon name="x" /></button>
         <b>Zuschneiden</b>
-        <span className="w-11" />
+        <span className="sc-platz" />
       </div>
       <div ref={buehne} className="zs-buehne" onPointerDown={runter} onPointerMove={bewegen} onPointerUp={loslassen} onPointerCancel={loslassen}>
         <canvas ref={cv} className="zs-bild" />
         {ecken && bild && <>
           {KANTEN.map((t, i) => {
             const a = ecken[i], b = ecken[(i + 1) % 4];
-            return <span key={t} className="zs-kante" data-k={i} aria-label={t} style={{ left: lage.ox + (a.x + b.x) / 2 * lage.w, top: lage.oy + (a.y + b.y) / 2 * lage.h }} />;
+            return <span key={t} className="zs-kante" data-k={i} aria-hidden="true" title={t} style={{ left: lage.ox + (a.x + b.x) / 2 * lage.w, top: lage.oy + (a.y + b.y) / 2 * lage.h }} />;
           })}
           {ECKEN.map((t, i) => (
-            <span key={t} className="zs-ecke" data-i={i} role="slider" aria-label={t} aria-valuetext={`${Math.round(ecken[i].x * 100)} %, ${Math.round(ecken[i].y * 100)} %`}
+            <span key={t} className="zs-ecke" data-i={i} role="slider" tabIndex={0} aria-label={t} onKeyDown={(ev) => taste(ev, i)}
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ecken[i].x * 100)} aria-valuetext={`${Math.round(ecken[i].x * 100)} %, ${Math.round(ecken[i].y * 100)} %`}
               style={{ left: lage.ox + ecken[i].x * lage.w, top: lage.oy + ecken[i].y * lage.h }} />
           ))}
         </>}
@@ -137,16 +145,16 @@ export function Zuschneiden({ roh, start, onFertig, onAbbrechen }: {
           style={lupe ? { left: Math.min((buehne.current?.clientWidth ?? 300) - 120, Math.max(0, lage.ox + lupe.x * lage.w - 55)), top: Math.max(0, lage.oy + lupe.y * lage.h - 150) } : undefined} />
       </div>
       <div className="zs-unten">
-        {fehler ? <p className="zs-tipp !text-[#ffb4a8]" role="alert">{fehler}</p>
-          : <p className="zs-tipp">Ecken oder Kanten ziehen. Tipp: Kopf mit Adresse und Fussteil weglassen – dann liest die App nur die Artikel.</p>}
-        <div className="flex justify-center gap-1.5 flex-wrap">
-          <button type="button" className="btn !min-h-0 py-2 text-[14px]" onClick={drehen}><Icon name="drehen" size={18} />Drehen</button>
-          <button type="button" className="btn !min-h-0 py-2 text-[14px]" onClick={() => {
+        {fehler ? <p className="zs-tipp text-rot" role="alert">{fehler}</p>
+          : <p className="zs-tipp">Ecken oder Kanten ziehen. Ohne Kopf und Fussteil liest die App nur die Artikel.</p>}
+        <div className="flex justify-center gap-2 flex-wrap">
+          <button type="button" className="btn btn-soft" onClick={drehen}><Icon name="drehen" />Drehen</button>
+          <button type="button" className="btn btn-soft" onClick={() => {
             if (!bild) return;
             const f = Bild.finden(bild);
-            if (f && f.guete >= 0.35) { setEcken(f.ecken); setFehler(null); } else setFehler("Keine Kanten gefunden – Ecken bitte von Hand setzen.");
-          }}><Icon name="zauber" size={18} />Automatisch</button>
-          <button type="button" className="btn !min-h-0 py-2 text-[14px]" onClick={() => setEcken(ganz())}><Icon name="rahmen" size={18} />Ganzes Bild</button>
+            if (f && f.guete >= 0.35) { setEcken(f.ecken); setFehler(null); } else setFehler("Keine Kanten gefunden. Bitte die Ecken von Hand setzen.");
+          }}><Icon name="zauber" />Automatisch</button>
+          <button type="button" className="btn btn-soft" onClick={() => setEcken(ganz())}><Icon name="rahmen" />Ganzes Bild</button>
         </div>
         <div className="flex justify-center">
           <div className="seg" role="group" aria-label="Bildart">
@@ -154,10 +162,9 @@ export function Zuschneiden({ roh, start, onFertig, onAbbrechen }: {
           </div>
         </div>
         <button type="button" className="btn btn-primary btn-big" disabled={busy || !ecken} onClick={uebernehmen}>
-          <Icon name="haken" />{busy ? "Wird verarbeitet …" : "Übernehmen"}
+          {busy ? "Wird verarbeitet …" : "Übernehmen"}
         </button>
       </div>
-    </div>,
-    document.body,
+    </Vollbild>
   );
 }

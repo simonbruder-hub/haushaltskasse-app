@@ -91,7 +91,7 @@ const menge = (b: string | null, einheit: string) => {
 };
 const chf = (v: string | null) => (v == null ? "?" : Number(v).toFixed(2));
 
-/** «Packung kleiner: 300 g → 280 g, gleicher Preis 4.95 – pro kg +7.14 %» */
+/** «Weniger drin: 300 g → 280 g für 4.95 (vorher 4.95) · pro kg +7.1 %» */
 export function alarmText(a: Alarm): { titel: string; text: string } {
   const pct = Number(a.change_pct);
   const p = `${pct > 0 ? "+" : "−"}${Math.abs(pct).toLocaleString("de-CH", { maximumFractionDigits: 1 })} %`;
@@ -104,5 +104,5 @@ export function alarmText(a: Alarm): { titel: string; text: string } {
 
 /** «2.90 / kg» */
 export const proEinheit = (wert: number | string | null | undefined, vergleich: string) =>
-  wert == null ? "–" : `${Number(wert).toFixed(2)} / ${VERGLEICH_TEXT[vergleich] ?? "Einheit"}`;
+  wert == null ? "kein Preis" : `${Number(wert).toFixed(2)} / ${VERGLEICH_TEXT[vergleich] ?? "Einheit"}`;
 export { packungText };

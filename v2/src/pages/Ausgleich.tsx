@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { db, useQuery } from "../db/client";
 import { geld, heute, kurzDatum, zahl } from "../lib/format";
 import { ausgleichBuchen, ueberweisungLoeschen } from "../lib/belege";
 import { useHaushalt } from "../lib/haushalt";
 import { go } from "../lib/router";
-import { Avatar, farbe, Feld, Leer, LoeschKnopf, Seg, Seite, Sheet, useAktion } from "../ui/kit";
+import { Abschnitt, Avatar, farbe, Feld, Leer, LoeschKnopf, Seg, Seite, Sheet, Skelett, useAktion } from "../ui/kit";
 import { Icon } from "../ui/Icon";
 import { LadenMarke } from "./Belege";
 
@@ -23,7 +23,8 @@ export function schuld(stand: Stand[]) {
   return { von: schuldner, an: glaeubiger, betrag: Math.min(-schuldner.balance, glaeubiger.balance) };
 }
 
-const MITTEL: [string, string][] = [["Twint", "Twint"], ["Überweisung", "Überweisung"], ["Bar", "Bar"]];
+const mitZeichen = (v: number) => (v > 0.004 ? "+" : "") + geld(v);
+const art = (titel?: string) => (titel === "settlement" ? "Ausgleichszahlung" : "Überweisung");
 
 export function Ausgleich() {
   const { household, personen, ich } = useHaushalt();
@@ -51,145 +52,118 @@ export function Ausgleich() {
   const [erfassen, setErfassen] = useState(false);
   const [anzahl, setAnzahl] = useState(30);
   const [gewaehlt, setGewaehlt] = useState<Eintrag | null>(null);
-  const s = stand ? schuld(stand) : null;
-  const person = (id: string) => personen.find((p) => p.id === id);
+  const person = (id: string) => personen.find((p) => p.id === id) ?? {};
 
-  if (!stand) return null;
+  if (!stand) return <Seite titel="Ausgleich"><Skelett zeilen={6} /></Seite>;
+  const s = schuld(stand);
   return (
-    <Seite eyebrow="Ausgleich" titel="Wer schuldet wem">
-      <div className="hero p-5 grid gap-3">
-        {s ? (
-          <>
-            <div className="flex items-center gap-2">
-              <Avatar name={s.von.display_name} color={farbe(person(s.von.person_id) ?? {})} size={34} />
-              <Icon name="pfeil" size={22} />
-              <Avatar name={s.an.display_name} color={farbe(person(s.an.person_id) ?? {})} size={34} />
-            </div>
-            <p className="text-[17px] font-semibold"><span data-testid="saldo-text">{s.von.display_name} schuldet {s.an.display_name}</span></p>
-            <p className="num text-[38px] leading-none" data-testid="saldo-betrag">CHF {geld(s.betrag)}</p>
-            <button className="btn bg-white/95 text-[#12291f] border-transparent mt-1" onClick={() => setErfassen(true)}><Icon name="ausgleich" />Ausgleich erfassen</button>
-          </>
-        ) : (
-          <>
-            <span className="grid place-items-center size-12 rounded-full bg-white/15"><Icon name="haken" size={26} strokeWidth={2.4} /></span>
-            <p className="text-[24px] font-extrabold" data-testid="saldo-text">Ihr seid quitt</p>
-            <p className="text-[14px] opacity-90">Niemand schuldet jemandem etwas. Sobald jemand privat für Gemeinsames bezahlt, erscheint hier der Betrag.</p>
-          </>
-        )}
-      </div>
+    <Seite titel="Ausgleich">
+      <div className="spalten gleich">
+        <div className="spalte">
+          <section className="card stand">
+            {s ? (
+              <>
+                <div className="flex items-center gap-3">
+                  <span className="avatars"><Avatar name={s.von.display_name} color={farbe(person(s.von.person_id))} size={40} /><Avatar name={s.an.display_name} color={farbe(person(s.an.person_id))} size={40} /></span>
+                  <p data-testid="saldo-text"><b>{s.von.display_name}</b> schuldet <b>{s.an.display_name}</b></p>
+                </div>
+                <p className="betrag stand-zahl" data-testid="saldo-betrag"><span>CHF</span> {geld(s.betrag)}</p>
+                <button className="btn btn-primary justify-self-start" onClick={() => setErfassen(true)}>Ausgleich erfassen</button>
+              </>
+            ) : (
+              <>
+                <p className="betrag stand-zahl" data-testid="saldo-text">Ihr seid quitt</p>
+                <p className="text-fein text-ink2 max-w-[44ch]">Bezahlt jemand privat für Gemeinsames, steht hier, wer wem wie viel schuldet.</p>
+              </>
+            )}
+          </section>
 
-      <div className="card p-4 grid gap-2.5">
-        <h2 className="font-bold">So setzt sich das zusammen</h2>
-        <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 gap-y-1.5 text-[13.5px] items-center">
-          <span />
-          <span className="text-muted text-[11.5px] text-right">bezahlt</span>
-          <span className="text-muted text-[11.5px] text-right">getragen</span>
-          <span className="text-muted text-[11.5px] text-right">Saldo</span>
-          {stand.map((r) => (
-            <Zeile key={r.person_id} r={r} p={person(r.person_id)} />
-          ))}
+          <Abschnitt titel="So setzt sich das zusammen">
+            <table className="tafel">
+              <thead><tr><th scope="col"><span className="unsichtbar">Person</span></th><th scope="col">bezahlt</th><th scope="col">getragen</th><th scope="col">Saldo</th></tr></thead>
+              <tbody>
+                {stand.map((r) => (
+                  <tr key={r.person_id}>
+                    <th scope="row"><span className="flex items-center gap-2"><Avatar name={r.display_name} color={farbe(person(r.person_id))} size={28} />{r.display_name}</span></th>
+                    <td>{geld(r.paid_total + r.transfers_net)}</td>
+                    <td>{geld(r.my_share)}</td>
+                    <td><b>{mitZeichen(r.balance)}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="hinweis">Gemeinsames tragt ihr je zur Hälfte, Persönliches trägt jede Person selbst. Gutscheine und Punkte zählen für beide nach Anteil.{stand.some((r) => Math.abs(r.transfers_net) > 0.004) && " «bezahlt» enthält auch Ausgleichszahlungen und Einzahlungen auf gemeinsame Konten."}</p>
+          </Abschnitt>
         </div>
-        {stand.some((r) => Math.abs(r.transfers_net) > 0.004) && (
-          <p className="text-muted text-[12.5px]">«bezahlt» enthält auch Ausgleichszahlungen und Einzahlungen auf gemeinsame Konten.</p>
-        )}
-        <p className="text-muted text-[12.5px]">Jede Person trägt ihren Anteil an jedem Beleg: Gemeinsames je 50 %, Persönliches 100 %. Wer mehr bezahlt als getragen hat, bekommt den Unterschied. Gutscheine und Punkte zählen für beide nach Anteil.</p>
+
+        <Abschnitt titel="Verlauf" text={sicht && verlauf?.length ? `Aus Sicht von ${sicht.display_name}` : undefined}>
+          {!verlauf ? <Skelett /> : !verlauf.length ? <Leer icon="ausgleich" titel="Noch nichts auszugleichen" text="Belege, die jemand privat für Gemeinsames bezahlt, erscheinen hier." /> : (
+            <ul className="list">
+              {verlauf.slice(0, anzahl).map((e) => (
+                <li key={e.art + e.id}>
+                  <button className="row" onClick={() => e.art === "beleg" ? go(`belege/${e.id}`) : setGewaehlt(e)}>
+                    {e.art === "beleg" ? <LadenMarke name={e.titel} chain={e.chain_key} /> : <span className="k-ico k-leben"><Icon name="ausgleich" /></span>}
+                    <span className="zt">
+                      <b>{e.art === "beleg" ? e.titel : art(e.titel)}</b>
+                      <small>{[kurzDatum(e.datum), e.art === "transfer" && `von ${e.von} an ${e.an}`, e.art === "transfer" && e.notiz].filter(Boolean).join(" · ")}</small>
+                    </span>
+                    <span className="zahl"><b>{mitZeichen(e.wirkung)}</b><small>Stand {geld(e.stand)}</small></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {verlauf && verlauf.length > anzahl && <button className="btn justify-self-start" onClick={() => setAnzahl(anzahl + 50)}>Mehr anzeigen</button>}
+        </Abschnitt>
       </div>
 
-      <div className="grid gap-2">
-        <div className="flex items-end justify-between px-1">
-          <h2 className="text-[16px] font-bold">Verlauf</h2>
-          {sicht && <span className="text-muted text-[12px]">Stand aus Sicht von {sicht.display_name}</span>}
-        </div>
-        {verlauf && !verlauf.length && <Leer icon="ausgleich" titel="Noch nichts zum Ausgleichen" text="Belege, die jemand privat für Gemeinsames bezahlt, erscheinen hier." />}
-        {verlauf && verlauf.length > 0 && (
-          <div className="card list overflow-hidden">
-            {verlauf.slice(0, anzahl).map((e) => (
-              <button key={e.art + e.id} className="row !items-center" onClick={() => e.art === "beleg" ? go(`belege/${e.id}`) : setGewaehlt(e)}>
-                {e.art === "beleg" ? <LadenMarke name={e.titel} chain={e.chain_key} />
-                  : <span className="k-ico k-leben"><Icon name="ausgleich" /></span>}
-                <span className="grid flex-1 min-w-0">
-                  <b className="truncate">{e.art === "beleg" ? e.titel : e.titel === "settlement" ? "Ausgleichszahlung" : "Überweisung"}</b>
-                  <span className="text-muted text-[12.5px] truncate">{kurzDatum(e.datum)}{e.art === "transfer" ? ` · ${e.von} → ${e.an}${e.notiz ? ` · ${e.notiz}` : ""}` : ""}</span>
-                </span>
-                <span className="grid justify-items-end">
-                  <span className={`num text-[14.5px] ${e.wirkung > 0 ? "text-[var(--accent-ink)]" : "text-crit"}`}>{e.wirkung > 0 ? "+" : "−"}{geld(Math.abs(e.wirkung))}</span>
-                  <span className="num text-muted text-[11.5px]">Stand {geld(e.stand)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-        {verlauf && verlauf.length > anzahl && <button className="btn" onClick={() => setAnzahl(anzahl + 50)}>Mehr anzeigen</button>}
-      </div>
-
-      <AusgleichErfassen offen={erfassen} schliessen={() => setErfassen(false)} vorschlag={s} />
-      <Sheet offen={!!gewaehlt} onClose={() => setGewaehlt(null)} titel={gewaehlt?.titel === "settlement" ? "Ausgleichszahlung" : "Überweisung"}>
-        {gewaehlt && (
-          <div className="grid gap-3">
-            <div className="card-flat p-4 grid gap-1">
-              <span className="num text-[28px]">CHF {geld(gewaehlt.betrag)}</span>
-              <span className="text-ink-2">{gewaehlt.von} → {gewaehlt.an}</span>
-              <span className="text-muted text-[13px]">{kurzDatum(gewaehlt.datum)}{gewaehlt.notiz ? ` · ${gewaehlt.notiz}` : ""}</span>
+      <Sheet offen={erfassen} onClose={() => setErfassen(false)} titel="Ausgleich erfassen"><AusgleichErfassen fertig={() => setErfassen(false)} vorschlag={s} /></Sheet>
+      {gewaehlt && (
+        <Sheet offen onClose={() => setGewaehlt(null)} titel={art(gewaehlt.titel)}>
+          <div className="grid gap-6">
+            <div className="grid gap-2">
+              <p className="betrag text-t3">CHF {geld(gewaehlt.betrag)}</p>
+              <p>von {gewaehlt.von} an {gewaehlt.an}</p>
+              <p className="hinweis">{kurzDatum(gewaehlt.datum)}{gewaehlt.notiz ? ` · ${gewaehlt.notiz}` : ""}</p>
             </div>
-            <LoeschKnopf text="Zahlung löschen" frage="Diese Zahlung löschen? Der Saldo wird neu berechnet."
+            <LoeschKnopf text="Zahlung löschen" folge="Der Saldo wird danach neu berechnet."
               onJa={async () => { if (await aktion(async () => ueberweisungLoeschen(await db(), gewaehlt.id), "Zahlung gelöscht")) setGewaehlt(null); }} />
           </div>
-        )}
-      </Sheet>
+        </Sheet>
+      )}
     </Seite>
   );
 }
 
-function Zeile({ r, p }: { r: Stand; p?: { display_name: string; color: string | null; sort: number } }) {
-  return (
-    <>
-      <span className="flex items-center gap-2 min-w-0"><Avatar name={r.display_name} color={farbe(p ?? {})} size={24} /><b className="truncate">{r.display_name}</b></span>
-      <span className="num text-right">{geld(r.paid_total + r.transfers_net)}</span>
-      <span className="num text-right">{geld(r.my_share)}</span>
-      <span className={`num text-right font-semibold ${r.balance > 0.004 ? "text-[var(--accent-ink)]" : r.balance < -0.004 ? "text-crit" : ""}`}>{r.balance > 0.004 ? "+" : ""}{geld(r.balance)}</span>
-    </>
-  );
-}
-
-function AusgleichErfassen({ offen, schliessen, vorschlag }: { offen: boolean; schliessen: () => void; vorschlag: ReturnType<typeof schuld> }) {
+function AusgleichErfassen({ fertig, vorschlag }: { fertig: () => void; vorschlag: ReturnType<typeof schuld> }) {
   const { household, personen } = useHaushalt();
   const aktion = useAktion();
   const erwachsene = personen.filter((p) => p.role === "adult" && !p.archived_at);
-  const [von, setVon] = useState("");
-  const [an, setAn] = useState("");
-  const [betrag, setBetrag] = useState("");
+  const optionen = erwachsene.map((p) => [p.id, p.display_name] as [string, string]);
+  const [von, setVon] = useState(vorschlag?.von.person_id ?? erwachsene[0]?.id ?? "");
+  const [an, setAn] = useState(vorschlag?.an.person_id ?? erwachsene[1]?.id ?? "");
+  const [betrag, setBetrag] = useState(vorschlag ? vorschlag.betrag.toFixed(2) : "");
   const [datum, setDatum] = useState(heute());
   const [mittel, setMittel] = useState("Twint");
-  useEffect(() => {
-    if (!offen) return;
-    setVon(vorschlag?.von.person_id ?? erwachsene[0]?.id ?? "");
-    setAn(vorschlag?.an.person_id ?? erwachsene[1]?.id ?? "");
-    setBetrag(vorschlag ? vorschlag.betrag.toFixed(2) : "");
-    setDatum(heute());
-  }, [offen]); // eslint-disable-line react-hooks/exhaustive-deps
-  const optionen = useMemo(() => erwachsene.map((p) => [p.id, p.display_name] as [string, string]), [erwachsene]);
   const buchen = async () => {
-    const ok = await aktion(async () => {
+    if (await aktion(async () => {
       if (von === an) throw new Error("Bitte zwei verschiedene Personen wählen.");
       await ausgleichBuchen(await db(), { household, von, an, betrag: zahl(betrag), datum, mittel });
-    }, "Ausgleich gebucht");
-    if (ok) schliessen();
+    }, "Ausgleich gebucht")) fertig();
   };
   return (
-    <Sheet offen={offen} onClose={schliessen} titel="Ausgleich erfassen">
-      <div className="grid gap-4">
-        <Feld gruppe label="Wer zahlt"><Seg label="Wer zahlt" wert={von} optionen={optionen} onChange={(v) => { setVon(v); if (v === an) setAn(erwachsene.find((p) => p.id !== v)?.id ?? ""); }} /></Feld>
-        {erwachsene.length > 2
-          ? <Feld gruppe label="An wen"><Seg label="An wen" wert={an} optionen={optionen.filter(([v]) => v !== von)} onChange={setAn} /></Feld>
-          : <p className="flex items-center gap-2 text-ink-2 -mt-1"><Icon name="pfeil" size={18} />an <b>{erwachsene.find((p) => p.id === an)?.display_name}</b></p>}
-        <Feld label="Betrag (CHF)"><input className="input mono text-[20px]" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} /></Feld>
-        <div className="grid grid-cols-2 gap-3">
-          <Feld label="Datum"><input className="input" type="date" value={datum} onChange={(e) => setDatum(e.target.value)} /></Feld>
-          <Feld label="Wie"><select className="input" value={mittel} onChange={(e) => setMittel(e.target.value)}>{MITTEL.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Feld>
-        </div>
-        <p className="text-muted text-[13px]">Wird als Zahlung zwischen den Privatkonten gebucht. Die Überweisung selbst machst du wie gewohnt per Twint oder E-Banking.</p>
-        <button className="btn btn-primary btn-big" disabled={zahl(betrag) <= 0 || !von || !an} onClick={buchen}><Icon name="haken" />Ausgleich buchen</button>
+    <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); buchen(); }}>
+      <Feld gruppe label="Wer zahlt" hinweis={erwachsene.length <= 2 ? `an ${erwachsene.find((p) => p.id === an)?.display_name}` : undefined}>
+        <Seg label="Wer zahlt" wert={von} optionen={optionen} onChange={(v) => { setVon(v); if (v === an) setAn(erwachsene.find((p) => p.id !== v)?.id ?? ""); }} />
+      </Feld>
+      {erwachsene.length > 2 && <Feld gruppe label="An wen"><Seg label="An wen" wert={an} optionen={optionen.filter(([v]) => v !== von)} onChange={setAn} /></Feld>}
+      <Feld label="Betrag (CHF)"><input className="input mono" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} /></Feld>
+      <div className="grid grid-cols-2 gap-4">
+        <Feld label="Datum"><input className="input" type="date" value={datum} onChange={(e) => setDatum(e.target.value || heute())} /></Feld>
+        <Feld label="Wie"><select className="input" value={mittel} onChange={(e) => setMittel(e.target.value)}>{["Twint", "Überweisung", "Bar"].map((t) => <option key={t}>{t}</option>)}</select></Feld>
       </div>
-    </Sheet>
+      <p className="hinweis">Die App bucht nur die Zahlung zwischen euren Privatkonten. Das Geld überweist du wie gewohnt mit Twint oder E-Banking.</p>
+      <button className="btn btn-primary btn-big justify-self-start" disabled={zahl(betrag) <= 0 || !von || !an}>Ausgleich buchen</button>
+    </form>
   );
 }

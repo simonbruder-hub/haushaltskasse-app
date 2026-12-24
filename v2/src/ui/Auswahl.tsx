@@ -1,9 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "../db/client";
 import { useHaushalt } from "../lib/haushalt";
-import { topfOptionen } from "../lib/auswahl";
-import { Sheet } from "./kit";
-import { Icon } from "./Icon";
+import { topfOptionen, zahlKonten } from "../lib/auswahl";
+import type { Einheit } from "../lib/belege";
+import { Avatar, farbe, Sheet } from "./kit";
+import { Icon, KONTO_ICON } from "./Icon";
+
+/** Wahlfelder, die in mehreren Formularen vorkommen. Sie stehen in <Feld gruppe>, das den Namen der Gruppe trägt;
+ *  «label» braucht es nur ohne ein solches Feld. */
+const Gruppe = ({ label, children }: { label?: string; children: ReactNode }) => <div className="wahl-gruppe" role={label ? "group" : undefined} aria-label={label}>{children}</div>;
 
 export interface KategorieZeile { id: string; name: string; bereich: string; default_cost_account_id: string | null; n: number }
 
@@ -17,65 +22,136 @@ export function useKategorien(): KategorieZeile[] {
       order by la.sort, c.sort, c.name`, [household]) ?? [];
 }
 
-/** Kategorie wählen: häufige als Chips, alle im Blatt mit Suche */
-export function KategorieWahl({ wert, onChange, label = "Kategorie" }: { wert: string | null; onChange: (id: string) => void; label?: string }) {
+/** Solange noch wenig erfasst ist, stehen diese Kategorien vorne */
+const START = ["Lebensmittel", "Haushaltsartikel", "Restaurant", "Drogerie", "Kleider und Schuhe", "Hobby"];
+
+/** Kategorie wählen: häufige direkt, alle im Fenster mit Suche */
+export function KategorieWahl({ wert, onChange, label }: { wert: string | null; onChange: (id: string) => void; label?: string }) {
   const kats = useKategorien();
   const [offen, setOffen] = useState(false);
-  const [suche, setSuche] = useState("");
   const aktuell = kats.find((k) => k.id === wert);
-  const haeufig = useMemo(() => [...kats].filter((k) => k.n > 0).sort((a, b) => b.n - a.n).slice(0, 6), [kats]);
-  const vorschlaege = haeufig.length >= 3 ? haeufig : kats.filter((k) => ["Lebensmittel", "Haushaltsartikel", "Restaurant", "Drogerie", "Kleider und Schuhe", "Hobby"].includes(k.name));
-  const gefiltert = kats.filter((k) => !suche || (k.name + " " + k.bereich).toLowerCase().includes(suche.toLowerCase()));
-  const gruppen = [...new Set(gefiltert.map((k) => k.bereich))];
+  const haeufig = useMemo(() => kats.filter((k) => k.n > 0).sort((a, b) => b.n - a.n).slice(0, 6), [kats]);
+  const vorschlaege = haeufig.length >= 3 ? haeufig : kats.filter((k) => START.includes(k.name));
+  const andere = aktuell && !vorschlaege.some((k) => k.id === aktuell.id);
   return (
-    <div className="grid gap-2" role="group" aria-label={label}>
-      <div className="flex flex-wrap gap-1.5">
-        {vorschlaege.map((k) => (
-          <button type="button" key={k.id} aria-pressed={k.id === wert} onClick={() => onChange(k.id)}
-            className={`chip !text-[13.5px] !py-1.5 !px-3 border ${k.id === wert ? "bg-[var(--accent)] text-[var(--on-accent)] border-transparent" : "bg-[var(--card)] border-[var(--rule-strong)]"}`}>{k.name}</button>
-        ))}
-        <button type="button" className="chip !text-[13.5px] !py-1.5 !px-3 border border-dashed border-[var(--rule-strong)] bg-transparent" onClick={() => setOffen(true)}>
-          {aktuell && !vorschlaege.some((k) => k.id === aktuell.id) ? <b>{aktuell.name}</b> : "Alle Kategorien …"}
-        </button>
-      </div>
+    <Gruppe label={label}>
+      {vorschlaege.map((k) => <button type="button" key={k.id} className="wahl" aria-pressed={k.id === wert} onClick={() => onChange(k.id)}>{k.name}</button>)}
+      {andere && <button type="button" className="wahl" aria-pressed="true" onClick={() => setOffen(true)}>{aktuell.name}</button>}
+      <button type="button" className="wahl mehr" aria-haspopup="dialog" onClick={() => setOffen(true)}>Alle Kategorien</button>
       <Sheet offen={offen} onClose={() => setOffen(false)} titel="Kategorie">
-        <div className="grid gap-3">
-          <input className="input" placeholder="Suchen …" value={suche} onChange={(e) => setSuche(e.target.value)} />
-          <div className="grid gap-3 max-h-[60dvh] overflow-auto">
-            {gruppen.map((g) => (
-              <div key={g} className="grid gap-1.5">
-                <p className="eyebrow px-1">{g}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {gefiltert.filter((k) => k.bereich === g).map((k) => (
-                    <button type="button" key={k.id} onClick={() => { onChange(k.id); setOffen(false); setSuche(""); }}
-                      className={`chip !text-[14px] !py-2 !px-3 border ${k.id === wert ? "bg-[var(--accent)] text-[var(--on-accent)] border-transparent" : "bg-[var(--card)] border-[var(--rule-strong)]"}`}>{k.name}</button>
-                  ))}
-                </div>
-              </div>
-            ))}
+        <KategorieListe kats={kats} wert={wert} waehlen={(id) => { onChange(id); setOffen(false); }} />
+      </Sheet>
+    </Gruppe>
+  );
+}
+
+function KategorieListe({ kats, wert, waehlen }: { kats: KategorieZeile[]; wert: string | null; waehlen: (id: string) => void }) {
+  const [suche, setSuche] = useState("");
+  const treffer = kats.filter((k) => (k.name + " " + k.bereich).toLowerCase().includes(suche.trim().toLowerCase()));
+  const bereiche = [...new Set(treffer.map((k) => k.bereich))];
+  return (
+    <div className="grid gap-6">
+      <label className="suchfeld"><Icon name="suche" />
+        <input className="input" type="search" aria-label="Kategorie suchen" placeholder="Suchen" data-autofocus="" value={suche} onChange={(e) => setSuche(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (suche.trim() && treffer[0]) waehlen(treffer[0].id); } }} />
+      </label>
+      {bereiche.map((b) => (
+        <div key={b} className="grid gap-2" role="group" aria-label={b}>
+          <h3 className="text-fein font-bold">{b}</h3>
+          <div className="wahl-gruppe">
+            {treffer.filter((k) => k.bereich === b).map((k) => <button type="button" key={k.id} className="wahl" aria-pressed={k.id === wert} onClick={() => waehlen(k.id)}>{k.name}</button>)}
           </div>
         </div>
-      </Sheet>
+      ))}
+      {!treffer.length && <p className="hinweis">Keine Kategorie passt zu «{suche.trim()}». Neue legst du unter «Mehr», «Kategorien» an.</p>}
     </div>
   );
 }
 
-/** Topf wählen: Gemeinsam · Personen · Kinder */
-export function TopfChips({ wert, onChange, erben, label = "Für wen" }: { wert: string | null; onChange: (id: string | null) => void; erben?: string; label?: string }) {
+/** Topf wählen: Gemeinsam, Personen, Kinder */
+export function TopfChips({ wert, onChange, erben, label }: { wert: string | null; onChange: (id: string | null) => void; erben?: string; label?: string }) {
   const { konten, personen } = useHaushalt();
-  const opts = topfOptionen(konten, personen);
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
-      {erben && (
-        <button type="button" aria-pressed={wert === null} onClick={() => onChange(null)}
-          className={`chip !text-[13px] !py-1.5 !px-2.5 border ${wert === null ? "bg-[var(--ink)] text-[var(--paper)] border-transparent" : "bg-[var(--card)] border-[var(--rule-strong)]"}`}>wie Beleg ({erben})</button>
-      )}
-      {opts.map((o) => (
-        <button type="button" key={o.id} aria-pressed={o.id === wert} onClick={() => onChange(o.id)}
-          className={`chip k-${o.kind} !text-[13.5px] !py-1.5 !px-3 border ${o.id === wert ? "bg-[var(--k)] text-white border-transparent" : "bg-[var(--card)] border-[var(--rule-strong)] text-[var(--ink)]"}`}>
-          <Icon name={o.owners.length > 1 && o.kind !== "kind" ? "leben" : o.kind === "kind" ? "kind" : "person"} size={14} strokeWidth={2.2} />{o.label}
+    <Gruppe label={label}>
+      {erben && <button type="button" className="wahl" aria-pressed={wert === null} onClick={() => onChange(null)}>wie Beleg ({erben})</button>}
+      {topfOptionen(konten, personen).map((o) => (
+        <button type="button" key={o.id} className="wahl" aria-pressed={o.id === wert} onClick={() => onChange(o.id)}>
+          <Icon name={o.kind === "kind" ? "kind" : o.owners.length > 1 ? "leben" : "person"} />{o.label}
         </button>
       ))}
+    </Gruppe>
+  );
+}
+
+/** Konto, von dem bezahlt wird oder auf das Geld zurückkommt */
+export function KontoWahl({ wert, onChange }: { wert: string | null; onChange: (id: string) => void }) {
+  const { konten } = useHaushalt();
+  return (
+    <Gruppe>
+      {zahlKonten(konten).map((k) => (
+        <button type="button" key={k.id} className="wahl" aria-pressed={k.id === wert} onClick={() => onChange(k.id)}>
+          {k.owners.length === 1 ? <Avatar name={k.owners[0].name} color={farbe(k.owners[0])} size={24} /> : <Icon name={KONTO_ICON[k.kind] ?? "konten"} />}{k.name}
+        </button>
+      ))}
+    </Gruppe>
+  );
+}
+
+// ---------- Laden ----------
+export interface Laden { id: string; name: string; chain_key: string; n: number }
+/** Bestehender Laden oder der Name eines neuen */
+export type LadenAuswahl = { id: string } | { neu: string } | null;
+/** Solange noch wenig erfasst ist, stehen diese Ketten vorne */
+const STANDARD = ["migros", "coop", "lidl", "denner", "aldi", "volg"];
+
+/** Alle Läden, die häufigsten zuerst (Belege und Preise vom Regal) */
+export function useLaeden(): Laden[] {
+  const { household } = useHaushalt();
+  return useQuery<Laden>(
+    `select m.id, m.name, m.chain_key, (coalesce(b.n, 0) + coalesce(r.n, 0))::int as n
+       from merchant m
+       left join (select merchant_id, count(*) as n from transaction_header where household_id = $1 and deleted_at is null group by 1) b on b.merchant_id = m.id
+       left join (select merchant_id, count(*) as n from shelf_price where household_id = $1 group by 1) r on r.merchant_id = m.id
+      where m.household_id is null or m.household_id = $1 order by n desc, m.name`, [household]) ?? [];
+}
+
+export function LadenWahl({ wert, onChange }: { wert: LadenAuswahl; onChange: (l: LadenAuswahl) => void }) {
+  const laeden = useLaeden();
+  const genutzt = laeden.filter((l) => l.n > 0).slice(0, 8);
+  const vorne = genutzt.length >= 4 ? genutzt : [...genutzt, ...laeden.filter((l) => l.n === 0 && STANDARD.includes(l.chain_key))].slice(0, 8);
+  const gewaehlt = wert && "id" in wert ? laeden.find((l) => l.id === wert.id) : undefined;
+  const liste = gewaehlt && !vorne.includes(gewaehlt) ? [gewaehlt, ...vorne] : vorne;
+  const neu = wert && "neu" in wert ? wert.neu : null;
+  return (
+    <>
+      <Gruppe>
+        {liste.map((l) => <button type="button" key={l.id} className="wahl" aria-pressed={l.id === gewaehlt?.id} onClick={() => onChange({ id: l.id })}>{l.name}</button>)}
+        <button type="button" className="wahl mehr" aria-pressed={neu !== null} onClick={() => onChange({ neu: "" })}>Anderer Laden</button>
+      </Gruppe>
+      {neu !== null && (
+        <>
+          <input className="input" list="laeden" aria-label="Name des Ladens" placeholder="Name des Ladens" autoFocus value={neu} onChange={(e) => onChange({ neu: e.target.value })} />
+          <LadenVorschlaege laeden={laeden} />
+        </>
+      )}
+    </>
+  );
+}
+/** Vorschläge beim Tippen, für Eingaben mit list="laeden" */
+export const LadenVorschlaege = ({ laeden }: { laeden: Laden[] }) => <datalist id="laeden">{laeden.map((l) => <option key={l.id} value={l.name} />)}</datalist>;
+
+// ---------- Packung ----------
+export interface PackungText { groesse: string; einheit: Einheit; anzahl: string }
+/** Packung wie «500 g» oder «6 × 1.5 l», Grundlage für den Preis pro kg, l oder Stück */
+export function PackungEingabe({ wert, onChange }: { wert: PackungText; onChange: (p: PackungText) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <input className="input mono flex-[1_1_96px]" inputMode="decimal" aria-label="Packungsgrösse" placeholder="500" value={wert.groesse} onChange={(e) => onChange({ ...wert, groesse: e.target.value })} />
+      <select className="input flex-[1_1_96px]" aria-label="Einheit der Packung" value={wert.einheit} onChange={(e) => onChange({ ...wert, einheit: e.target.value as Einheit })}>
+        <option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">l</option><option value="piece">Stück</option>
+      </select>
+      <label className="flex items-center gap-2 flex-[1_1_96px]"><span aria-hidden="true">×</span>
+        <input className="input mono" inputMode="numeric" aria-label="Anzahl im Pack" value={wert.anzahl} onChange={(e) => onChange({ ...wert, anzahl: e.target.value })} /></label>
     </div>
   );
 }

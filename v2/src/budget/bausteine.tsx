@@ -1,19 +1,35 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useQuery } from "../db/client";
+import { geld } from "../lib/format";
 import type { Konto } from "../lib/data";
 import { useHaushalt } from "../lib/haushalt";
-import { Avatar, farbe } from "../ui/kit";
+import { Avatar, farbe, Schalter } from "../ui/kit";
+import { Icon } from "../ui/Icon";
 
 /** Kleine Bausteine für die Budget-Seiten */
 
-/** Balken von 0 bis 100 % (Anteil 0..1; darüber voll und rot) */
+/** Knopf für den nächsten Eintrag: «Budget», «Fixkost», «Vertrag» … */
+export const Neu = ({ text, onClick, ruhig }: { text: string; onClick: () => void; ruhig?: boolean }) =>
+  <button type="button" className={`btn ${ruhig ? "" : "btn-primary"}`} onClick={onClick}><Icon name="plus" />{text}</button>;
+
+/** Balken von 0 bis 100 % (Anteil 0..1; darüber voll) */
 export function Fortschritt({ anteil, art = "gut", label }: { anteil: number; art?: "gut" | "warn" | "schlecht"; label?: string }) {
   const p = Math.max(0, Math.min(1, Number.isFinite(anteil) ? anteil : 0));
-  const farbeVar = art === "schlecht" ? "var(--crit)" : art === "warn" ? "var(--gold)" : "var(--accent)";
+  const farbe = { gut: "var(--gut)", warn: "var(--warn)", schlecht: "var(--rot)" }[art];
   return (
-    <div className="split" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
-      <span className="block h-full rounded-[6px]" style={{ width: `${p * 100}%`, background: farbeVar }} />
-    </div>
+    <div className="balken" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}
+      style={{ "--anteil": p, "--balken": farbe } as CSSProperties}><i /></div>
+  );
+}
+
+/** Tagesbetrag eines Budgets: «heute noch 23.50» oder, wenn heute schon mehr ausgegeben ist, «heute zu viel 4.20» */
+export function Heute({ wert }: { wert: number }) {
+  const drueber = wert < -0.004;
+  return (
+    <span className="zahl" data-testid="heute-noch">
+      <small>{drueber ? "heute zu viel" : "heute noch"}</small>
+      <span className={`betrag text-t4 ${drueber ? "text-rot" : ""}`}>{geld(Math.abs(wert))}</span>
+    </span>
   );
 }
 
@@ -24,24 +40,31 @@ export function KontoSelect({ wert, onChange, label, leer, nur }: { wert: string
   return (
     <select className="input" aria-label={label} value={wert ?? ""} onChange={(e) => onChange(e.target.value || null)}>
       {leer !== undefined && <option value="">{leer}</option>}
-      {leer === undefined && !wert && <option value="">Bitte wählen …</option>}
+      {leer === undefined && !wert && <option value="">Bitte wählen</option>}
       {liste.map((k) => <option key={k.id} value={k.id}>{k.name}{k.status === "virtual" ? " (Topf)" : ""}</option>)}
     </select>
   );
 }
 
-/** Erwachsene als Chips (für Budgets «pro Person») */
+/** Eine erwachsene Person wählen (für Budgets «pro Person») */
 export function PersonWahl({ wert, onChange, label = "Person" }: { wert: string | null; onChange: (id: string) => void; label?: string }) {
   const { personen } = useHaushalt();
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
+    <div className="wahl-gruppe" role="group" aria-label={label}>
       {personen.filter((p) => p.role === "adult" && !p.archived_at).map((p) => (
-        <button type="button" key={p.id} aria-pressed={p.id === wert} onClick={() => onChange(p.id)}
-          className={`chip !text-[13.5px] !py-1.5 !px-3 border ${p.id === wert ? "bg-[var(--ink)] text-[var(--paper)] border-transparent" : "bg-[var(--card)] border-[var(--rule-strong)]"}`}>
-          <Avatar name={p.display_name} color={farbe(p)} size={18} />{p.display_name}
-        </button>
+        <button type="button" key={p.id} className="wahl" aria-pressed={p.id === wert} onClick={() => onChange(p.id)}><Avatar name={p.display_name} color={farbe(p)} size={24} />{p.display_name}</button>
       ))}
     </div>
+  );
+}
+
+/** Lebensbereich wählen; ohne «label» steht das Feld in <Feld> */
+export function BereichSelect({ wert, onChange, label }: { wert: string; onChange: (id: string) => void; label?: string }) {
+  const bereiche = useBereiche();
+  return (
+    <select className="input" aria-label={label} value={wert} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Bitte wählen</option>{bereiche.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+    </select>
   );
 }
 
@@ -51,18 +74,12 @@ export function useBereiche() {
   return useQuery<{ id: string; name: string }>(`select id, name from life_area where household_id = $1 and archived_at is null order by sort, name`, [household]) ?? [];
 }
 
-export function Haken({ label, wert, onChange, hinweis }: { label: string; wert: boolean; onChange: (b: boolean) => void; hinweis?: ReactNode }) {
-  return (
-    <label className="flex items-start gap-2.5 text-[14.5px]">
-      <input type="checkbox" className="size-5 mt-0.5 accent-[var(--accent)]" checked={wert} onChange={(e) => onChange(e.target.checked)} />
-      <span className="grid"><span>{label}</span>{hinweis && <small className="text-muted text-[12.5px]">{hinweis}</small>}</span>
-    </label>
-  );
-}
+export const Haken = ({ label, wert, onChange, hinweis }: { label: string; wert: boolean; onChange: (b: boolean) => void; hinweis?: ReactNode }) =>
+  <Schalter titel={label} an={wert} onChange={onChange} text={hinweis} />;
 
-/** Statusfarbe zum Tempo eines Budgets */
+/** Tempo eines Budgets über den ganzen Monat: Text, Farbe des Balkens, Schild */
 export const TEMPO: Record<string, [string, "gut" | "warn" | "schlecht", string]> = {
-  on_track: ["Auf Kurs", "gut", "chip-ok"],
-  warning: ["Knapp", "warn", "chip-warn"],
-  over: ["Über Budget", "schlecht", "chip-crit"],
+  on_track: ["Monat auf Kurs", "gut", "schild-ok"],
+  warning: ["Monat wird knapp", "warn", "schild-warn"],
+  over: ["Budget überschritten", "schlecht", "schild-crit"],
 };

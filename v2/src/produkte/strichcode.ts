@@ -1,6 +1,6 @@
 /**
  * Strichcodes (EAN-13, EAN-8, UPC) lesen: der eingebaute BarcodeDetector (Android Chrome), sonst ZXing als WebAssembly
- * (iPhone, Desktop). Die WebAssembly-Datei liegt im Build und wird erst beim ersten Scan geladen – danach auch offline.
+ * (iPhone, Desktop). Die WebAssembly-Datei liegt im Build und wird erst beim ersten Scan geladen, danach auch offline.
  */
 export interface Strichcode { rawValue: string; format: string }
 export interface Leser { detect(quelle: CanvasImageSource | ImageData | Blob): Promise<Strichcode[]> }

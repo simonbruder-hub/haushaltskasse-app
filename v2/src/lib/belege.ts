@@ -59,11 +59,20 @@ export interface Beleg {
 const rappen = (x: number) => Math.round(x * 100);
 const chf = (r: number) => (r / 100).toFixed(2);
 
+/** Die Zeilen, wie sie gebucht werden: ohne leere Positionen, was am Total fehlt, ist die letzte Zeile */
+export function zeilenVon<P extends Pick<Position, "betrag" | "rabatt" | "korbRabatt" | "topf">>(b: { total: number; positionen: P[] }) {
+  const positionen = b.positionen.filter((p) => rappen(p.betrag) !== 0 || (p.rabatt ?? 0) > 0 || (p.korbRabatt ?? 0) > 0);
+  const rest = rappen(b.total) - positionen.reduce((s, p) => s + rappen(p.betrag), 0);
+  return rest > 0 ? [...positionen, { betrag: rest / 100, topf: null }] : positionen;
+}
+
 /** Prüft und vervollständigt die Eingabe: Rest-Position, Vorzeichen, Summen. Wirft verständliche Fehler. */
 export function vorbereiten(b: Beleg) {
   const total = rappen(b.total);
   if (total <= 0) throw new Error("Bitte einen Betrag grösser als 0 eingeben.");
-  const positionen = b.positionen.filter((p) => rappen(p.betrag) !== 0 || (p.rabatt ?? 0) > 0 || (p.korbRabatt ?? 0) > 0);
+  const zeilen = zeilenVon(b);
+  const uebriges = zeilen.length > 1 ? "Übriges" : b.bezeichnung?.trim() || BELEG_ART[b.art];
+  const positionen = zeilen.map((p): Position => ("text" in p ? p : { ...p, text: uebriges, kategorie: b.kategorie }));
   for (const p of positionen) {
     if (rappen(p.betrag) < 0 && (p.typ ?? "product") === "product") throw new Error("Positionen bitte als positive Beträge eingeben.");
     if ((p.rabatt ?? 0) < 0 || (p.korbRabatt ?? 0) < 0) throw new Error("Rabatte bitte als positive Beträge eingeben.");
@@ -71,9 +80,6 @@ export function vorbereiten(b: Beleg) {
   }
   const summe = positionen.reduce((s, p) => s + rappen(p.betrag), 0);
   if (summe > total) throw new Error(`Die Positionen ergeben ${chf(summe)}, das Total ist ${chf(total)}.`);
-  if (summe < total) {
-    positionen.push({ text: positionen.length ? "Übriges" : (b.bezeichnung?.trim() || BELEG_ART[b.art]), betrag: (total - summe) / 100, kategorie: b.kategorie, topf: null });
-  }
   const zahlungen = b.zahlungen.filter((z) => rappen(z.betrag) !== 0);
   if (!zahlungen.length) throw new Error("Bitte angeben, womit bezahlt wurde.");
   for (const z of zahlungen) {

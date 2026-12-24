@@ -1,4 +1,4 @@
-/** Fotos und PDFs der Belege bleiben auf dem Handy (IndexedDB). In der Datenbank steht nur der Verweis (attachment). */
+/** Fotos und PDFs der Belege bleiben auf dem Gerät (IndexedDB). In der Datenbank steht nur der Verweis (attachment). */
 const NAME = "haushalt-dateien", ABLAGE = "dateien";
 
 let offen: Promise<IDBDatabase> | null = null;

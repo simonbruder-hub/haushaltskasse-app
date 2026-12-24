@@ -1,7 +1,7 @@
 import type { Extraktion } from "./typen";
 
 /**
- * Offline-Erkennung mit Tesseract – der erprobte Weg aus «Kasse unterwegs» (bon.js, ocr/).
+ * Offline-Erkennung mit Tesseract, der erprobte Weg aus «Kasse unterwegs» (bon.js, ocr/).
  * Die Dateien liegen bei der alten App eine Ebene höher und werden nur bei Bedarf geladen.
  */
 interface Artikel { b?: string; n: string; p: number; r?: number; q?: number | null; e?: string | null; unsicher?: boolean; fehlt?: boolean }

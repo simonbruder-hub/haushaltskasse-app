@@ -3,9 +3,9 @@ import { db, useQuery } from "../db/client";
 import { datum, geld, heute, zahl } from "../lib/format";
 import { DAUERAUFTRAG_ART, dauerauftragBeenden, dauerauftragLoeschen, dauerauftragSpeichern, ueberweisungSpeichern } from "../lib/budget";
 import { useHaushalt } from "../lib/haushalt";
-import { Abschnitt, Feld, Leer, LoeschKnopf, Seg, Sheet, useAktion } from "../ui/kit";
+import { Abschnitt, Feld, Leer, LoeschKnopf, Seg, Sheet, Skelett, useAktion } from "../ui/kit";
 import { Icon } from "../ui/Icon";
-import { KontoSelect } from "./bausteine";
+import { KontoSelect, Neu } from "./bausteine";
 
 /** Daueraufträge (Kontenplan: wohin das Geld jeden Monat fliesst) und einmalige Überweisungen */
 interface Auftrag {
@@ -25,34 +25,40 @@ export function Dauerauftraege() {
        from standing_order s left join account fa on fa.id = s.from_account_id join account ta on ta.id = s.to_account_id
       where s.household_id = $1 order by (s.valid_to is null or s.valid_to >= $2::date) desc, s.day_of_month, ta.name`, [household, heute()]);
   const monat = (liste ?? []).filter((a) => a.laeuft).reduce((s, a) => s + Number(a.amount), 0);
+  const neu = <Neu text="Dauerauftrag" onClick={() => setOffen("neu")} />;
   return (
-    <div className="grid gap-4">
-      <p className="text-ink-2 text-[14px] -mt-1">Ein Dauerauftrag schiebt jeden Monat Geld von einem Konto auf ein anderes, z. B. aufs Sparkonto. Die App bucht ihn selbst, sobald er fällig ist – auf beiden Handys nur einmal.</p>
-      <div className="grid grid-cols-2 gap-2">
-        <button className="btn btn-primary" onClick={() => setOffen("neu")}><Icon name="plus" />Dauerauftrag</button>
-        <button className="btn" onClick={() => setEinmalig(true)}><Icon name="ausgleich" />Überweisung</button>
-      </div>
-      {liste && !liste.length && <Leer icon="ausgleich" titel="Noch kein Dauerauftrag" text="Z. B. Lohn → Gemeinsam Leben 2000, → Sparen 500. So weiss die App, wie viel ihr spart." />}
-      {liste && liste.length > 0 && (
-        <div className="card list overflow-hidden" role="list" aria-label="Daueraufträge">
-          {liste.map((a) => (
-            <button key={a.id} role="listitem" aria-label={`${a.von ?? "Von aussen"} nach ${a.nach}`} className={`row ${a.laeuft ? "" : "opacity-55"}`} onClick={() => setOffen(a)}>
-              <span className="grid flex-1 min-w-0">
-                <span className="font-semibold truncate">{a.von ?? "Von aussen"} → {a.nach}</span>
-                <span className="text-muted text-[12.5px] truncate">am {a.day_of_month}. · {DAUERAUFTRAG_ART[a.kind] ?? a.kind}{a.laeuft ? "" : ` · beendet ${datum(a.valid_to!)}`}{a.gebucht ? ` · ${a.gebucht}× gebucht` : ""}</span>
-              </span>
-              <span className="num">{geld(a.amount)}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {liste && liste.length > 0 && <p className="text-muted text-[13px] px-1" data-testid="dauer-summe">Laufende Daueraufträge: CHF {geld(monat)} pro Monat</p>}
-      <Abschnitt titel="Letzte Überweisungen"><Letzte /></Abschnitt>
-      {offen && <AuftragSheet a={offen === "neu" ? null : offen} schliessen={() => setOffen(null)} />}
-      {einmalig && <UeberweisungSheet schliessen={() => setEinmalig(false)} />}
+    <div className="spalten">
+      {!liste ? <Skelett zeilen={4} />
+        : !liste.length ? <Abschnitt titel="Daueraufträge"><Leer icon="ausgleich" titel="Noch kein Dauerauftrag" text="Trage ein, was jeden Monat von einem Konto auf ein anderes geht, zum Beispiel 500 aufs Sparkonto. Die App bucht es selbst und weiss so, wie viel ihr spart.">{neu}</Leer></Abschnitt>
+        : (
+          <Abschnitt titel="Daueraufträge" text="Die App bucht jeden selbst, sobald er fällig ist, auch auf zwei Geräten nur einmal." aktion={neu}>
+            <ul className="list" aria-label="Daueraufträge">
+              {liste.map((a) => (
+                <li key={a.id} aria-label={`${a.von ?? "Von aussen"} nach ${a.nach}`}>
+                  <button type="button" className="row" onClick={() => setOffen(a)}>
+                    <span className="zt">
+                      <b><VonNach von={a.von} nach={a.nach} /></b>
+                      <small>am {a.day_of_month}. · {DAUERAUFTRAG_ART[a.kind] ?? a.kind}{a.laeuft ? "" : ` · beendet ${datum(a.valid_to!)}`}{a.gebucht ? ` · ${a.gebucht}-mal gebucht` : ""}</small>
+                    </span>
+                    <b className="num">{geld(a.amount)}</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="flex justify-between gap-4 text-fein text-ink2" data-testid="dauer-summe"><span>Zusammen pro Monat</span><b className="num">CHF {geld(monat)}</b></p>
+          </Abschnitt>
+        )}
+      <Abschnitt titel="Letzte Überweisungen" aktion={<Neu ruhig text="Überweisung" onClick={() => setEinmalig(true)} />}><Letzte /></Abschnitt>
+      <Sheet offen={offen !== null} onClose={() => setOffen(null)} titel={offen === "neu" ? "Neuer Dauerauftrag" : "Dauerauftrag bearbeiten"}>
+        <AuftragFormular a={offen === "neu" ? null : offen} schliessen={() => setOffen(null)} />
+      </Sheet>
+      <Sheet offen={einmalig} onClose={() => setEinmalig(false)} titel="Überweisung erfassen"><UeberweisungFormular schliessen={() => setEinmalig(false)} /></Sheet>
     </div>
   );
 }
+
+const VonNach = ({ von, nach }: { von: string | null; nach: string }) =>
+  <>{von ?? "Von aussen"} <Icon name="pfeil" size={16} className="inline -mt-0.5 text-muted" /><span className="unsichtbar">nach</span> {nach}</>;
 
 function Letzte() {
   const { household } = useHaushalt();
@@ -60,21 +66,20 @@ function Letzte() {
     `select t.id, t.transfer_date::text, t.amount::text, fa.name as von, ta.name as nach, t.kind::text, t.standing_order_id is not null as auto
        from transfer t left join account fa on fa.id = t.from_account_id join account ta on ta.id = t.to_account_id
       where t.household_id = $1 and t.kind <> 'settlement' order by t.transfer_date desc, t.created_at desc limit 8`, [household]);
-  if (!t?.length) return <p className="text-muted text-[13.5px] px-1">Noch keine Überweisungen.</p>;
+  if (!t?.length) return <p className="hinweis">Noch keine. Mit «Überweisung» hältst du fest, was einmalig von einem Konto aufs andere ging.</p>;
   return (
-    <div className="card list overflow-hidden" role="list" aria-label="Letzte Überweisungen">
+    <ul className="list" aria-label="Letzte Überweisungen">
       {t.map((x) => (
-        <div key={x.id} role="listitem" className="row !cursor-default !min-h-0 py-2.5">
-          <span className="grid flex-1 min-w-0"><span className="text-[14px] truncate">{x.von ?? "Von aussen"} → {x.nach}</span>
-            <span className="text-muted text-[12px]">{datum(x.transfer_date)} · {x.auto ? "Dauerauftrag" : DAUERAUFTRAG_ART[x.kind] ?? x.kind}</span></span>
+        <li key={x.id} className="row eng">
+          <span className="zt"><b><VonNach von={x.von} nach={x.nach} /></b><small>{datum(x.transfer_date)} · {x.auto ? "Dauerauftrag" : DAUERAUFTRAG_ART[x.kind] ?? x.kind}</small></span>
           <span className="num">{geld(x.amount)}</span>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
-function AuftragSheet({ a, schliessen }: { a: Auftrag | null; schliessen: () => void }) {
+function AuftragFormular({ a, schliessen }: { a: Auftrag | null; schliessen: () => void }) {
   const { household } = useHaushalt();
   const aktion = useAktion();
   const [von, setVon] = useState<string | null>(a?.from_account_id ?? null);
@@ -93,33 +98,31 @@ function AuftragSheet({ a, schliessen }: { a: Auftrag | null; schliessen: () => 
     if (ok) schliessen();
   };
   return (
-    <Sheet offen onClose={schliessen} titel={a ? "Dauerauftrag bearbeiten" : "Neuer Dauerauftrag"}>
-      <div className="grid gap-4">
-        <Feld gruppe label="Von" hinweis="Leer lassen für Geld von aussen, z. B. den Lohn."><KontoSelect label="Von" wert={von} onChange={setVon} leer="Von aussen (Lohn, Zulage)" /></Feld>
-        <Feld gruppe label="Nach"><KontoSelect label="Nach" wert={nach} onChange={setNach} /></Feld>
-        <div className="grid grid-cols-2 gap-3">
-          <Feld label="Betrag (CHF)"><input className="input mono" inputMode="decimal" value={betrag} placeholder="500" onChange={(e) => setBetrag(e.target.value)} /></Feld>
-          <Feld label="Tag im Monat (1–28)"><input className="input mono" inputMode="numeric" value={tag} onChange={(e) => setTag(e.target.value)} /></Feld>
-        </div>
-        <Feld gruppe label="Art"><Seg label="Art" wert={art} onChange={setArt} optionen={ARTEN} /></Feld>
-        <div className="grid grid-cols-2 gap-3">
-          <Feld label="Ab" hinweis="Frühere Monate bucht die App nach."><input className="input" type="date" value={ab} onChange={(e) => setAb(e.target.value)} /></Feld>
-          <Feld label="Bis (optional)"><input className="input" type="date" value={bis} onChange={(e) => setBis(e.target.value)} /></Feld>
-        </div>
-        <Feld label="Notiz (optional)"><input className="input" value={notiz} onChange={(e) => setNotiz(e.target.value)} /></Feld>
-        <button className="btn btn-primary btn-big" disabled={busy || !nach || !betrag.trim()} onClick={speichern}><Icon name="haken" />Speichern</button>
-        {a && a.laeuft && a.gebucht > 0 && (
-          <button className="btn" onClick={async () => { if (await aktion(async () => dauerauftragBeenden(await db(), a.id, heute()), "Dauerauftrag beendet")) schliessen(); }}>
-            <Icon name="haken" />Dauerauftrag beenden</button>
-        )}
-        {a && a.gebucht === 0 && <LoeschKnopf text="Dauerauftrag löschen" frage="Den Dauerauftrag löschen?" onJa={async () => { if (await aktion(async () => dauerauftragLoeschen(await db(), a.id), "Dauerauftrag gelöscht")) schliessen(); }} />}
-        {a && a.gebucht > 0 && <p className="text-muted text-[12.5px]">Schon Gebuchtes bleibt bestehen. Ein Dauerauftrag mit Buchungen lässt sich nur beenden, nicht löschen.</p>}
+    <div className="grid gap-6">
+      <Feld gruppe label="Von" hinweis="«Von aussen» gilt für Geld, das neu dazukommt, zum Beispiel den Lohn."><KontoSelect label="Von" wert={von} onChange={setVon} leer="Von aussen (Lohn, Zulage)" /></Feld>
+      <Feld gruppe label="Nach"><KontoSelect label="Nach" wert={nach} onChange={setNach} /></Feld>
+      <div className="paar">
+        <Feld label="Betrag (CHF)"><input className="input mono" inputMode="decimal" value={betrag} placeholder="500" onChange={(e) => setBetrag(e.target.value)} /></Feld>
+        <Feld label="Tag im Monat (1 bis 28)"><input className="input mono" inputMode="numeric" value={tag} onChange={(e) => setTag(e.target.value)} /></Feld>
       </div>
-    </Sheet>
+      <Feld gruppe label="Art"><Seg label="Art" wert={art} onChange={setArt} optionen={ARTEN} /></Feld>
+      <div className="paar">
+        <Feld label="Ab" hinweis="Frühere Monate bucht die App nach."><input className="input" type="date" value={ab} onChange={(e) => setAb(e.target.value)} /></Feld>
+        <Feld label="Bis, freiwillig"><input className="input" type="date" value={bis} onChange={(e) => setBis(e.target.value)} /></Feld>
+      </div>
+      <Feld label="Notiz, freiwillig"><input className="input" value={notiz} onChange={(e) => setNotiz(e.target.value)} /></Feld>
+      <button className="btn btn-primary btn-big" disabled={busy || !nach || !betrag.trim()} onClick={speichern}>Speichern</button>
+      {a && a.laeuft && a.gebucht > 0 && (
+        <button className="btn justify-self-start" onClick={async () => { if (await aktion(async () => dauerauftragBeenden(await db(), a.id, heute()), "Dauerauftrag beendet")) schliessen(); }}>
+          <Icon name="haken" />Dauerauftrag beenden</button>
+      )}
+      {a && a.gebucht === 0 && <LoeschKnopf text="Dauerauftrag löschen" onJa={async () => { if (await aktion(async () => dauerauftragLoeschen(await db(), a.id), "Dauerauftrag gelöscht")) schliessen(); }} />}
+      {a && a.gebucht > 0 && <p className="hinweis">Schon Gebuchtes bleibt bestehen. Ein Dauerauftrag mit Buchungen lässt sich nur beenden, nicht löschen.</p>}
+    </div>
   );
 }
 
-function UeberweisungSheet({ schliessen }: { schliessen: () => void }) {
+function UeberweisungFormular({ schliessen }: { schliessen: () => void }) {
   const { household } = useHaushalt();
   const aktion = useAktion();
   const [von, setVon] = useState<string | null>(null);
@@ -129,22 +132,20 @@ function UeberweisungSheet({ schliessen }: { schliessen: () => void }) {
   const [art, setArt] = useState("saving");
   const [busy, setBusy] = useState(false);
   return (
-    <Sheet offen onClose={schliessen} titel="Überweisung erfassen">
-      <div className="grid gap-4">
-        <Feld gruppe label="Von"><KontoSelect label="Von" wert={von} onChange={setVon} leer="Von aussen (Lohn, Zulage)" /></Feld>
-        <Feld gruppe label="Nach"><KontoSelect label="Nach" wert={nach} onChange={setNach} /></Feld>
-        <div className="grid grid-cols-2 gap-3">
-          <Feld label="Betrag (CHF)"><input className="input mono" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} /></Feld>
-          <Feld label="Datum"><input className="input" type="date" value={tag} onChange={(e) => setTag(e.target.value)} /></Feld>
-        </div>
-        <Feld gruppe label="Art"><Seg label="Art" wert={art} onChange={setArt} optionen={ARTEN} /></Feld>
-        <button className="btn btn-primary btn-big" disabled={busy || !nach || !betrag.trim()} onClick={async () => {
-          setBusy(true);
-          const ok = await aktion(async () => ueberweisungSpeichern(await db(), { household, von, nach: nach ?? "", betrag: zahl(betrag), datum: tag, art }), "Überweisung gespeichert");
-          setBusy(false);
-          if (ok) schliessen();
-        }}><Icon name="haken" />Speichern</button>
+    <div className="grid gap-6">
+      <Feld gruppe label="Von"><KontoSelect label="Von" wert={von} onChange={setVon} leer="Von aussen (Lohn, Zulage)" /></Feld>
+      <Feld gruppe label="Nach"><KontoSelect label="Nach" wert={nach} onChange={setNach} /></Feld>
+      <div className="paar">
+        <Feld label="Betrag (CHF)"><input className="input mono" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} /></Feld>
+        <Feld label="Datum"><input className="input" type="date" value={tag} onChange={(e) => setTag(e.target.value)} /></Feld>
       </div>
-    </Sheet>
+      <Feld gruppe label="Art"><Seg label="Art" wert={art} onChange={setArt} optionen={ARTEN} /></Feld>
+      <button className="btn btn-primary btn-big" disabled={busy || !nach || !betrag.trim()} onClick={async () => {
+        setBusy(true);
+        const ok = await aktion(async () => ueberweisungSpeichern(await db(), { household, von, nach: nach ?? "", betrag: zahl(betrag), datum: tag, art }), "Überweisung gespeichert");
+        setBusy(false);
+        if (ok) schliessen();
+      }}>Speichern</button>
+    </div>
   );
 }

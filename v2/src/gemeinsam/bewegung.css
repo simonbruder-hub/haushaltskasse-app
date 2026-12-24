@@ -1,0 +1,177 @@
+/* ViaTempo: Bewegung. Zehn Bausteine für Rückmeldungen beim Bedienen (Entscheid vom 23.12.2026), Beispiele mit
+   Erklärung: /apps/stil/#animationen. Braucht tokens.css und bausteine.css davor; das Verhalten steckt in bewegung.js.
+   Zustände setzt nur bewegung.js, und zwar in eigenen data-Attributen: Preact und Vue lassen sie in Ruhe.
+   Ohne Bewegung (Einstellung des Geräts) bleibt alles still und funktioniert trotzdem. */
+
+/* 1 Schalter: Knopf mit role="switch" und aria-checked; der Knauf staucht sich beim Drücken und federt hinüber */
+.schalter { display: inline-flex; align-items: center; gap: var(--abstand-12); min-height: var(--ziel); padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.schalter-bahn { position: relative; flex: none; width: 48px; height: 28px; border-radius: var(--radius-rund); background: var(--line2);
+  transition: background-color var(--dauer-kurz); }
+.schalter-bahn::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: var(--radius-rund);
+  background: var(--bg); box-shadow: 0 1px 2px rgb(0 0 0 / .25);
+  transition: translate var(--dauer-mittel) var(--kurve-feder), width var(--dauer-kurz) var(--kurve-sanft),
+    height var(--dauer-kurz) var(--kurve-sanft), top var(--dauer-kurz) var(--kurve-sanft); }
+.schalter[aria-checked=true] .schalter-bahn { background: var(--wald); }
+.schalter[aria-checked=true] .schalter-bahn::after { translate: 20px 0; }
+.schalter:active .schalter-bahn::after { top: 5px; width: 26px; height: 18px; }
+.schalter[aria-checked=true]:active .schalter-bahn::after { translate: 14px 0; }
+
+/* Der Schalter hell und dunkel (gemeinsam/thema.js) bewegt sich gleich: Sonne und Mond stehen in der Bahn, der Knauf
+   liegt unter dem Symbol, das gilt. Seine Lage folgt data-theme und dem Gerät, darum stimmt sie schon vor dem ersten
+   Bild. Ohne Skript täte er nichts und fehlt. */
+.thema-schalter { display: inline-grid; place-items: center; flex: none; min-height: var(--ziel); padding: 0 var(--abstand-4); border: 0;
+  border-radius: var(--radius-rund); background: none; cursor: pointer; }
+html:not([data-skript]) .thema-schalter { display: none; }
+.thema-bahn { position: relative; display: flex; align-items: center; justify-content: space-between; width: 60px; height: 32px; padding: 0 var(--abstand-8);
+  border-radius: var(--radius-rund); box-shadow: inset 0 0 0 1.5px var(--line2); transition: box-shadow var(--dauer-kurz); }
+.thema-schalter:hover .thema-bahn { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.thema-bahn::before { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: var(--radius-rund); background: var(--btn);
+  transition: translate var(--dauer-mittel) var(--kurve-feder), width var(--dauer-kurz) var(--kurve-sanft), height var(--dauer-kurz) var(--kurve-sanft),
+    top var(--dauer-kurz) var(--kurve-sanft); }
+.thema-bahn .icon { position: relative; width: 16px; height: 16px; }
+.thema-bahn .t-hell { color: light-dark(var(--btn-ink), var(--muted)); }
+.thema-bahn .t-dunkel { color: light-dark(var(--muted), var(--btn-ink)); }
+:root[data-theme=dark] .thema-bahn::before { translate: 28px 0; }
+.thema-schalter:active .thema-bahn::before { top: 6px; width: 30px; height: 20px; }
+:root[data-theme=dark] .thema-schalter:active .thema-bahn::before { translate: 22px 0; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .thema-bahn::before { translate: 28px 0; }
+  :root:not([data-theme=light]) .thema-schalter:active .thema-bahn::before { translate: 22px 0; }
+}
+
+/* 2 Halten zum Bestätigen: data-halten (Dauer in ms, Standard 1000), darin .halten-text und .halten-frage.
+   Halten füllt den Knopf und bestätigt; kurz drücken macht ihn scharf, ein zweites Drücken bestätigt. */
+.halten { position: relative; isolation: isolate; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  touch-action: manipulation; }
+.halten::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: color-mix(in srgb, var(--rot) 18%, transparent); transform-origin: left center; scale: 0 1;
+  transition: scale var(--dauer-mittel) var(--kurve-sanft); }
+.halten[data-halten-zustand=haelt]::before { scale: 1 1; transition: scale var(--halten-dauer, 1000ms) linear; }
+.halten-frage { display: none; }
+.halten.halten[data-halten-zustand=scharf] { background: var(--rot); color: var(--btn-ink); box-shadow: none; }
+.halten[data-halten-zustand=scharf] .halten-text { display: none; }
+.halten[data-halten-zustand=scharf] .halten-frage { display: inline; }
+
+/* 3 Magnet: data-magnet an der Hauptaktion; der Knopf folgt der Maus ein paar Pixel (nur Maus, nicht am Handy) */
+[data-magnet] { translate: var(--magnet-x, 0px) var(--magnet-y, 0px);
+  transition: translate var(--dauer-lang) var(--kurve-feder), transform var(--dauer-kurz) var(--kurve-feder),
+    background-color var(--dauer-kurz), box-shadow var(--dauer-kurz); }
+[data-magnet][data-magnet-zieht] { transition-duration: 120ms, var(--dauer-kurz), var(--dauer-kurz), var(--dauer-kurz);
+  transition-timing-function: var(--kurve-sanft), var(--kurve-feder), ease, ease; }
+
+/* 4 Gleitende Pille: data-gleiten an der Gruppe der Reiter; die Wahl steht in aria-selected, aria-pressed oder
+   aria-current. Ohne JavaScript zeigt der gewählte Reiter seine eigene Fläche. */
+[data-gleiten][data-gleiter] { position: relative; isolation: isolate; }
+[data-gleiten][data-gleiter]::before { content: ""; position: absolute; z-index: -1; top: 0; left: 0;
+  width: var(--gleiter-b, 0px); height: var(--gleiter-h, 0px); translate: var(--gleiter-x, 0px) var(--gleiter-y, 0px);
+  border-radius: var(--radius-rund); background: var(--btn);
+  transition: translate var(--dauer-mittel) var(--kurve-feder), width var(--dauer-mittel) var(--kurve-feder),
+    height var(--dauer-mittel) var(--kurve-feder); }
+[data-gleiten][data-gleiter=start]::before { transition: none; }
+[data-gleiten][data-gleiter=leer]::before { opacity: 0; }
+[data-gleiten][data-gleiter] > :is([aria-selected=true], [aria-pressed=true], [aria-current]:not([aria-current=false])) {
+  background: transparent; color: var(--btn-ink); }
+
+/* 5 Skelett und Auftritt: Platzhalter beim Laden (Gruppe mit aria-busy, Skelett mit aria-hidden), danach treten die
+   Inhalte weich auf; .auftritt-folge lässt die ersten acht Kinder nacheinander kommen */
+.skelett { display: block; border-radius: var(--radius-s); background-color: var(--zone);
+  background-image: linear-gradient(90deg, transparent, light-dark(rgb(255 255 255 / .75), rgb(255 255 255 / .07)), transparent);
+  background-size: 50% 100%; background-repeat: no-repeat; background-position: -100% 0; animation: skelett-glanz 1.4s ease-in-out infinite; }
+.skelett-zeile { height: 1.1em; margin-block: .35em; }
+.skelett-zeile:nth-child(3n+2) { width: 82%; }
+.skelett-zeile:nth-child(3n) { width: 64%; }
+@keyframes skelett-glanz { to { background-position: 200% 0; } }
+.auftritt, .auftritt-folge > * { animation: auftritt var(--dauer-mittel) var(--kurve-sanft) both; }
+.auftritt-folge > :nth-child(2) { animation-delay: 40ms; }
+.auftritt-folge > :nth-child(3) { animation-delay: 80ms; }
+.auftritt-folge > :nth-child(4) { animation-delay: 120ms; }
+.auftritt-folge > :nth-child(5) { animation-delay: 160ms; }
+.auftritt-folge > :nth-child(6) { animation-delay: 200ms; }
+.auftritt-folge > :nth-child(7) { animation-delay: 240ms; }
+.auftritt-folge > :nth-child(n+8) { animation-delay: 280ms; }
+@keyframes auftritt { from { opacity: 0; translate: 0 8px; } }
+
+/* 6 Knopf mit Fortschritt: ViaBewegung.fortschritt(knopf) setzt data-fortschritt. Der Knopf füllt sich von links
+   (bestimmt mit --fortschritt von 0 bis 1, sonst wandert ein Streifen), danach ein Haken oder bei einem Fehler ein Rütteln. */
+:is(.knopf, .btn)[data-fortschritt] { position: relative; isolation: isolate; overflow: hidden; }
+:is(.knopf, .btn)[data-fortschritt=laeuft] { cursor: progress; }
+:is(.knopf, .btn)[data-fortschritt=laeuft]::after { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: color-mix(in srgb, currentColor 20%, transparent); transform-origin: left center; scale: var(--fortschritt, 0) 1;
+  transition: scale var(--dauer-mittel) var(--kurve-sanft); }
+:is(.knopf, .btn)[data-fortschritt=laeuft]:not([data-bestimmt])::after { width: 40%; scale: 1 1; animation: fortschritt-wandern 1.2s var(--kurve-sanft) infinite; }
+@keyframes fortschritt-wandern { from { translate: -100% 0; } to { translate: 250% 0; } }
+:is(.knopf, .btn):is(.knopf, .btn)[data-fortschritt=fertig] { background: var(--wald); color: transparent; box-shadow: none; }
+:is(.knopf, .btn)[data-fortschritt=fertig]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 13px;
+  border: solid var(--btn-ink); border-width: 0 2.5px 2.5px 0; translate: -50% -62%; rotate: 45deg;
+  animation: fortschritt-haken var(--dauer-mittel) var(--kurve-feder) both; }
+@keyframes fortschritt-haken { from { opacity: 0; scale: .2; } }
+:is(.knopf, .btn):is(.knopf, .btn)[data-fortschritt=fehler] { box-shadow: inset 0 0 0 2px var(--rot); animation: fortschritt-ruetteln 420ms var(--kurve-sanft); }
+@keyframes fortschritt-ruetteln { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+
+/* 7 Menü aus dem Ursprung: .ursprung an einem Popover oder Dialog; es wächst aus dem Knopf, der es geöffnet hat */
+:is([popover], dialog).ursprung { transform-origin: var(--ursprung-x, 50%) var(--ursprung-y, 50%); opacity: 0; scale: .6;
+  transition: opacity var(--dauer-mittel) var(--kurve-sanft), scale var(--dauer-mittel) var(--kurve-sanft),
+    overlay var(--dauer-mittel) allow-discrete, display var(--dauer-mittel) allow-discrete; }
+:is([popover]:popover-open, dialog[open]).ursprung { opacity: 1; scale: 1; }
+@starting-style { :is([popover]:popover-open, dialog[open]).ursprung { opacity: 0; scale: .6; } }
+dialog.ursprung::backdrop { background: rgb(15 20 17 / 0); transition: background-color var(--dauer-mittel), overlay var(--dauer-mittel) allow-discrete,
+  display var(--dauer-mittel) allow-discrete; }
+dialog.ursprung[open]::backdrop { background: rgb(15 20 17 / .36); }
+@starting-style { dialog.ursprung[open]::backdrop { background: rgb(15 20 17 / 0); } }
+
+/* 8 Suche zum Aufklappen: .suche.klappbar; zu bleibt nur die Lupe, mit Fokus oder Text ist das Feld offen.
+   Das Feld braucht ein placeholder (daran erkennt die Seite, ob es leer ist). */
+.suche.klappbar { width: 100%; max-width: var(--suche-breite, 360px); transition: max-width var(--dauer-mittel) var(--kurve-sanft); }
+.suche.klappbar input { min-height: var(--ziel-gross); padding: 0 var(--abstand-16) 0 var(--abstand-48); font-size: var(--groesse-fein); }
+.suche.klappbar > .icon { left: 14px; }
+.suche.klappbar:not(:focus-within):has(input:placeholder-shown) { max-width: var(--ziel-gross); }
+.suche.klappbar:not(:focus-within):has(input:placeholder-shown) input { padding: 0; cursor: pointer; }
+.suche.klappbar:not(:focus-within):has(input:placeholder-shown) input::placeholder { color: transparent; }
+.suche.klappbar:not(:focus-within):has(input:placeholder-shown) kbd { display: none; }
+
+/* 9 Wischen mit Neigung: data-wischen an einer Karte (mit tabindex="0"); sie folgt dem Zeiger und neigt sich mit der
+   Geschwindigkeit. data-wischen-rechts und data-wischen-links beschriften die beiden Richtungen. */
+[data-wischen] { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab;
+  translate: var(--wisch-x, 0px) 0; rotate: var(--wisch-r, 0deg); }
+[data-wischen][data-wisch=zieht] { cursor: grabbing; }
+[data-wischen][data-wisch=zurueck] { transition: translate var(--dauer-lang) var(--kurve-feder), rotate var(--dauer-lang) var(--kurve-feder); }
+[data-wischen][data-wisch=fliegt] { opacity: 0; transition: translate var(--dauer-mittel) var(--kurve-sanft), rotate var(--dauer-mittel) var(--kurve-sanft),
+  opacity var(--dauer-mittel) var(--kurve-sanft); }
+[data-wischen][data-wisch=kommt] { animation: wischen-kommt var(--dauer-mittel) var(--kurve-sanft) both; }
+@keyframes wischen-kommt { from { opacity: 0; scale: .96; } }
+[data-wischen-rechts]::before, [data-wischen-links]::after { position: absolute; top: var(--abstand-16); padding: 0 var(--abstand-8);
+  border: 2px solid; border-radius: var(--radius-s); background: var(--bg); font: 700 var(--groesse-fein)/1.6 var(--schrift-text);
+  pointer-events: none; }
+[data-wischen-rechts]::before { content: attr(data-wischen-rechts); left: var(--abstand-16); color: var(--wald); rotate: -8deg;
+  opacity: clamp(0, var(--wisch-anteil, 0), 1); }
+[data-wischen-links]::after { content: attr(data-wischen-links); right: var(--abstand-16); color: var(--ink2); rotate: 8deg;
+  opacity: clamp(0, calc(-1 * var(--wisch-anteil, 0)), 1); }
+
+/* 10 Herz: Knopf mit aria-pressed, darin .herz-fuellung (aria-hidden) und das Symbol heart. Gemerkt füllt es sich
+   von unten wie eine Flüssigkeit mit Welle; beim Drücken federt es. */
+.herz { display: inline-grid; place-items: center; flex: none; width: var(--ziel); height: var(--ziel); padding: 0; border: 0;
+  border-radius: var(--radius-rund); background: transparent; color: var(--ink2); cursor: pointer;
+  transition: scale var(--dauer-mittel) var(--kurve-feder), background-color var(--dauer-kurz), color var(--dauer-kurz); }
+.herz:hover { background: var(--zone); }
+.herz:active { scale: .86; }
+.herz[aria-pressed=true] { color: var(--rot); }
+.herz > * { grid-area: 1 / 1; }
+.herz .icon { width: 24px; height: 24px; }
+.herz-fuellung { position: relative; width: 24px; height: 24px; overflow: hidden;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.herz-fuellung::before { content: ""; position: absolute; top: 0; left: 0; width: 200%; height: 150%; background: var(--rot);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 36' preserveAspectRatio='none'%3E%3Cpath d='M0 3C4 0 8 0 12 3S20 6 24 3V36H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 36' preserveAspectRatio='none'%3E%3Cpath d='M0 3C4 0 8 0 12 3S20 6 24 3V36H0Z'/%3E%3C/svg%3E") 0 0 / 50% 100% repeat-x;
+  translate: 0 70%; transition: translate var(--dauer-lang) var(--kurve-sanft); }
+.herz[aria-pressed=true] .herz-fuellung::before { translate: -50% -17%; }
+
+/* Ohne Bewegung: auch auf Seiten ohne bausteine.css keine Übergänge und Animationen */
+@media (prefers-reduced-motion: reduce) {
+  :is(.schalter-bahn, .thema-bahn, .halten, [data-magnet], [data-gleiten], .skelett, .auftritt, .auftritt-folge > *, :is(.knopf, .btn)[data-fortschritt],
+    .ursprung, .suche.klappbar, [data-wischen], .herz, .herz-fuellung),
+  :is(.schalter-bahn, .thema-bahn, .halten, [data-gleiten], :is(.knopf, .btn)[data-fortschritt], [data-wischen-rechts], .herz-fuellung)::before,
+  :is(.schalter-bahn, :is(.knopf, .btn)[data-fortschritt], [data-wischen-links])::after,
+  dialog.ursprung::backdrop { transition: none !important; animation: none !important; }
+}

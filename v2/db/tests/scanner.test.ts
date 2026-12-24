@@ -22,7 +22,7 @@ const eins = async <T>(sql: string, p: unknown[] = []) => (await db.query<T>(sql
 describe("Kürzel-Wörterbuch", () => {
   beforeAll(async () => {
     db = await handy();
-    await db.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [H]);
+    await db.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H]);
   });
 
   test.each([
@@ -40,7 +40,7 @@ describe("Kürzel-Wörterbuch", () => {
     const b = (await eins<{ id: string }>(`select produkt_sichern($1, '  vollmilch ', null, null) as id`, [H])).id;
     expect(b).toBe(a);
     const anderesHandy = await handy();
-    await anderesHandy.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [H]).catch(() => undefined);
+    await anderesHandy.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H]).catch(() => undefined);
     const c = (await anderesHandy.query<{ id: string }>(`select stabile_id('produkt', $1::text, 'vollmilch') as id`, [H])).rows[0].id;
     expect(c).toBe(a);
   });
@@ -101,18 +101,18 @@ describe("Scanner: Schema, Prüfung, Entwurf, Lernen", () => {
   const HH = randomUUID();
   let konten: Konto[];
   let kats: { id: string; name: string; default_cost_account_id: string | null }[];
-  const ctx = () => ({ household: HH, konto: konten.find((k) => k.name === "Simon Privat")!.id, konten, ich: konten.find((k) => k.name === "Simon Privat")!.owners[0].person_id,
+  const ctx = () => ({ household: HH, konto: konten.find((k) => k.name === "Noah Privat")!.id, konten, ich: konten.find((k) => k.name === "Noah Privat")!.owners[0].person_id,
     kategorien: kats });
   const heute = "2026-10-15";
 
   beforeAll(async () => {
     d = await handy();
-    await d.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [HH]);
+    await d.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [HH]);
     konten = (await d.query<Konto>(KONTEN_SQL, [HH])).rows;
     kats = (await d.query<{ id: string; name: string; default_cost_account_id: string | null }>(
       `select id, name, default_cost_account_id from category where household_id = $1`, [HH])).rows;
-    const sp = konten.find((k) => k.name === "Simon Privat")!;
-    await d.query(`insert into payment_method (id, household_id, account_id, kind, label, card_last4) values ($1, $2, $3, 'debit_card', 'Debit Simon', '4711')`,
+    const sp = konten.find((k) => k.name === "Noah Privat")!;
+    await d.query(`insert into payment_method (id, household_id, account_id, kind, label, card_last4) values ($1, $2, $3, 'debit_card', 'Debit Noah', '4711')`,
       [randomUUID(), HH, sp.id]);
   });
 
@@ -148,7 +148,7 @@ describe("Scanner: Schema, Prüfung, Entwurf, Lernen", () => {
       ZUORDNUNG.map(([n, k]) => [n, k, "ki"]));
     expect(e.zeilen[2]).toMatchObject({ menge: 0.734, einheit: "kg", einzelpreis: 2.9, betrag: 2.13, vergleich: "per_1kg" });
     expect(e.zeilen[1]).toMatchObject({ betrag: 9, rabatt: 3.9, rabattText: "Aktion 30%" });
-    const sp = konten.find((k) => k.name === "Simon Privat")!.id;
+    const sp = konten.find((k) => k.name === "Noah Privat")!.id;
     expect(e.zahlungen).toEqual([
       { art: "loyalty_points", betrag: 5, konto: null, label: "Cumulus-Bon", last4: null },
       { art: "debit_card", betrag: 32.18, konto: sp, label: "Debit Mastercard", last4: "4711" },
@@ -165,11 +165,11 @@ describe("Scanner: Schema, Prüfung, Entwurf, Lernen", () => {
       `select total_amount::text total, source_channel::text source, to_char(transaction_at at time zone 'Europe/Zurich', 'HH24:MI') at, receipt_number nr,
               default_cost_account_id topf from transaction_header where id = $1`, [ersterBeleg])).rows[0];
     expect(h).toMatchObject({ total: "37.18", source: "receipt_image", at: "17:42", nr: "0815" });
-    // Lebensmittel 14.43 gemeinsam, Shampoo und Creme (persönlich) bei Simon, der bezahlt hat
+    // Lebensmittel 14.43 gemeinsam, Shampoo und Creme (persönlich) bei Noah, der bezahlt hat
     const s = Object.fromEntries((await saldo(d, HH)).map((x) => [x.display_name, x.balance]));
-    expect(s.Eliana + s.Simon).toBeCloseTo(0, 2);
-    // Eliana trägt die Hälfte von 14.43 (7.21/7.22); vom Cumulus-Bon (5.–) zählt ihr Anteil 5 × 7.215 / 37.18 ≈ 0.97 als bezahlt
-    expect([-6.24, -6.25]).toContain(s.Eliana);
+    expect(s.Lea + s.Noah).toBeCloseTo(0, 2);
+    // Lea trägt die Hälfte von 14.43 (7.21/7.22); vom Cumulus-Bon (5.–) zählt ihr Anteil 5 × 7.215 / 37.18 ≈ 0.97 als bezahlt
+    expect([-6.24, -6.25]).toContain(s.Lea);
     const linien = (await d.query<{ produkt: string | null; kuerzel: string | null }>(
       `select master_product_id produkt, alias_mapping_id kuerzel from line_item where transaction_id = $1 order by position`, [ersterBeleg])).rows;
     expect(linien.every((l) => l.produkt && l.kuerzel)).toBe(true);
@@ -190,7 +190,7 @@ describe("Scanner: Schema, Prüfung, Entwurf, Lernen", () => {
        where h.id = $1`, [id])).rows[0];
     expect(a).toEqual({ sha: "a".repeat(64), pfad: "lokal/" + "a".repeat(64) });
     const nochmals = await entwurfBauen(d, { household: HH, extraktion: x, quelle: "ki", kanal: "receipt_image", abweichungen: [], heute, datei, protokoll: null });
-    expect(nochmals.hinweise.join(" ")).toContain("Dieses Foto wurde schon erfasst (Beleg vom 2026-10-04)");
+    expect(nochmals.hinweise.join(" ")).toContain("Dieses Foto wurde schon erfasst (Beleg vom 4. Oktober 2026)");
     await belegLoeschen(d, id);
   });
 
@@ -201,7 +201,7 @@ describe("Scanner: Schema, Prüfung, Entwurf, Lernen", () => {
     expect(e.zeilen.map((z) => z.status)).toEqual(["bekannt", "bekannt", "bekannt", "bekannt", "bekannt"]);
     expect(e.zeilen.map((z) => z.name)).toEqual(ZUORDNUNG.map(([n]) => n));
     expect(e.zeilen[3].vorschlag?.produkt).toBe("Shampoo");
-    expect(e.hinweise.join(" ")).toContain("Es gibt schon einen Beleg von Migros mit CHF 37.18 am 2026-10-03");
+    expect(e.hinweise.join(" ")).toContain("Es gibt schon einen Beleg von Migros mit CHF 37.18 am 3. Oktober 2026");
   });
 
   test("Rabatt auf den Einkauf wird verteilt, Rundung wird eine Position", async () => {
@@ -240,7 +240,7 @@ describe("Scanner: Schema, Prüfung, Entwurf, Lernen", () => {
   test("Produkte und Kürzel kommen über den Abgleich aufs zweite Handy", async () => {
     const srv = await server();
     const user = randomUUID(), user2 = randomUUID();
-    const simon = (await d.query<{ id: string }>(`select id from person where household_id = $1 and display_name = 'Simon'`, [HH])).rows[0].id;
+    const simon = (await d.query<{ id: string }>(`select id from person where household_id = $1 and display_name = 'Noah'`, [HH])).rows[0].id;
     await d.query(`insert into household_member (household_id, user_id, role, person_id) values ($1, $2, 'owner', $3)`, [HH, user, simon]);
     const r = await new SyncEngine(d, new PGliteRemote(srv, user)).sync();
     expect(r.error).toBeUndefined();

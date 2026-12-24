@@ -25,23 +25,8 @@ export function zahlKonten(konten: Konto[]): Konto[] {
   return konten.filter((k) => k.status === "active").sort((a, b) => (a.owners.length > 1 ? -1 : 0) - (b.owners.length > 1 ? -1 : 0) || a.sort - b.sort);
 }
 
-/** Vorschau der Aufteilung (Rappengenauigkeit macht danach die Datenbank) */
-export function vorschau(
-  zeilen: { betrag: number; topf: string }[], zahlungen: { betrag: number; konto: string | null }[], konten: Konto[],
-): Record<string, { anteil: number; bezahlt: number }> {
-  const r: Record<string, { anteil: number; bezahlt: number }> = {};
-  const add = (p: string, f: "anteil" | "bezahlt", v: number) => { (r[p] ??= { anteil: 0, bezahlt: 0 })[f] += v; };
-  const owners = (id: string | null) => konten.find((k) => k.id === id)?.owners ?? [];
-  for (const z of zeilen) for (const o of owners(z.topf)) add(o.person_id, "anteil", z.betrag * o.share);
-  const gesamt = zeilen.reduce((s, z) => s + z.betrag, 0);
-  for (const z of zahlungen) {
-    if (z.konto) for (const o of owners(z.konto)) add(o.person_id, "bezahlt", z.betrag * o.share);
-    else for (const [p, v] of Object.entries(r)) if (gesamt) add(p, "bezahlt", (z.betrag * v.anteil) / gesamt);
-  }
-  return r;
-}
-
+/** Farbe hinter dem Anfangsbuchstaben; Weiss darauf hat mindestens 4.5:1 (styles/kontrast.test.ts) */
 export const LADEN_FARBE: Record<string, string> = {
-  migros: "#eb6834", migrolino: "#eb6834", coop: "#2a78d6", coop_pronto: "#2a78d6", lidl: "#1baf7a", denner: "#d39300", aldi: "#1f3d7a",
-  volg: "#c73a3a", spar: "#2f8f4e", manor: "#b8467a", ikea: "#1f5fae", landi: "#3d7a2a",
+  migros: "#BF4A14", migrolino: "#BF4A14", coop: "#2A6FC4", coop_pronto: "#2A6FC4", lidl: "#0F7A55", denner: "#8F6300", aldi: "#1F3D7A",
+  volg: "#B93030", spar: "#2A7F45", manor: "#A93D6C", ikea: "#1F5FAE", landi: "#3D7A2A",
 };

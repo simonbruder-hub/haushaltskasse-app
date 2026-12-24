@@ -1,5 +1,5 @@
 -- Haushalt · Supabase-Migration M4 (Produkte und Preise)
--- Erzeugt aus db/m4.sql, db/server_m4.sql – nicht von Hand ändern.
+-- Erzeugt aus db/m4.sql, db/server_m4.sql, nicht von Hand ändern.
 -- Einspielen: Supabase → SQL Editor → diesen Inhalt einfügen → Run (oder: supabase db push)
 
 

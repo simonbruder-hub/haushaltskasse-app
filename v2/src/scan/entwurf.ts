@@ -3,6 +3,7 @@ import type { Konto } from "../lib/data";
 import { persoenlich } from "../lib/auswahl";
 import { belegSchreiben, GUTSCHEIN_ARTEN, ladenAnlegen, vorbereiten, type Beleg, type Einheit, type PositionsTyp, type Zahlung } from "../lib/belege";
 import { uuid7 } from "../lib/ids";
+import { datum as datumText } from "../lib/format";
 import { dateiSpeichern } from "./dateien";
 import type { Abweichung } from "./pruefen";
 import type { Extraktion } from "./typen";
@@ -178,21 +179,21 @@ export async function entwurfBauen(d: Queryable, x: {
     kurs = Number(k ?? (waehrung === "EUR" ? 0.94 : 0.8));
   }
   const datum = e.transaction.date && /^\d{4}-\d{2}-\d{2}$/.test(e.transaction.date) ? e.transaction.date : x.heute;
-  if (!e.transaction.date) hinweise.push("Kein Datum gefunden – heute eingesetzt.");
+  if (!e.transaction.date) hinweise.push("Kein Datum gefunden, heute eingesetzt.");
   const zeit = e.transaction.time && /^\d{1,2}:\d{2}$/.test(e.transaction.time) ? e.transaction.time.padStart(5, "0") : null;
 
   // Doppelt erfasst?
   if (x.datei) {
     const alt = (await d.query<{ datum: string }>(`select h.booking_date::text as datum from attachment a join transaction_header h on h.receipt_attachment_id = a.id
        where a.household_id = $1 and a.sha256 = $2 and h.deleted_at is null limit 1`, [x.household, x.datei.sha])).rows[0];
-    if (alt) hinweise.push(`Dieses Foto wurde schon erfasst (Beleg vom ${alt.datum}).`);
+    if (alt) hinweise.push(`Dieses Foto wurde schon erfasst (Beleg vom ${datumText(alt.datum)}).`);
   }
   if (laden) {
     const gleich = (await d.query<{ n: number }>(`select count(*)::int as n from transaction_header where household_id = $1 and merchant_id = $2
        and booking_date = $3 and abs(total_amount) = $4 and deleted_at is null`, [x.household, laden, datum, total])).rows[0].n;
-    if (gleich) hinweise.push(`Es gibt schon einen Beleg von ${ladenName} mit CHF ${total.toFixed(2)} am ${datum}.`);
+    if (gleich) hinweise.push(`Es gibt schon einen Beleg von ${ladenName} mit CHF ${total.toFixed(2)} am ${datumText(datum)}.`);
   }
-  if (e.document.legibility === "poor") hinweise.push("Schlecht lesbar – bitte die Positionen prüfen.");
+  if (e.document.legibility === "poor") hinweise.push("Schlecht lesbar. Bitte die Positionen prüfen.");
   if (!e.document.is_complete) hinweise.push("Der Beleg ist nicht vollständig auf dem Bild.");
   hinweise.push(...e.document.warnings);
 
@@ -211,13 +212,12 @@ export function topfFuer(z: ScanZeile, katTopf: (k: string | null) => string | n
   return z.topf ?? katTopf(z.kategorie ?? hauptKategorie) ?? persoenlicherTopf;
 }
 
-/** Bestätigen: Laden, Anhang, Kürzel lernen und Beleg buchen – alles in einer Transaktion. */
-export async function entwurfSpeichern(d: Db, e: ScanEntwurf, ctx: {
-  household: string; konto: string; konten: Konto[]; ich: string | null; kategorien: { id: string; default_cost_account_id: string | null }[];
-}, ablegen: (sha: string, blob: Blob) => Promise<void> = dateiSpeichern): Promise<string> {
+interface Umfeld { konto: string | null; konten: Konto[]; ich: string | null; kategorien: { id: string; default_cost_account_id: string | null }[] }
+
+/** Wer kauft, in welchen Topf jede Zeile gehört und womit bezahlt wird: gleich für die Vorschau und das Speichern */
+export function zuordnen(e: ScanEntwurf, ctx: Umfeld) {
   const kontoObj = ctx.konten.find((k) => k.id === ctx.konto);
-  const kaeufer = kontoObj && kontoObj.owners.length === 1 ? kontoObj.owners[0].person_id : ctx.ich ?? kontoObj?.owners[0]?.person_id;
-  if (!kaeufer) throw new Error("Bitte wählen, von welchem Konto bezahlt wurde.");
+  const kaeufer = kontoObj && kontoObj.owners.length === 1 ? kontoObj.owners[0].person_id : ctx.ich ?? kontoObj?.owners[0]?.person_id ?? null;
   const katTopf = (k: string | null) => ctx.kategorien.find((c) => c.id === k)?.default_cost_account_id ?? null;
   const eigener = persoenlich(ctx.konten, kaeufer);
 
@@ -226,11 +226,11 @@ export async function entwurfSpeichern(d: Db, e: ScanEntwurf, ctx: {
   for (const z of e.zeilen) if (z.kategorie) proKat.set(z.kategorie, (proKat.get(z.kategorie) ?? 0) + Math.abs(z.betrag));
   const hauptKategorie = [...proKat.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 
+  // Topf des Belegs = der mit dem grössten Betrag; dorthin geht auch, was zum Total fehlt
   const toepfe = e.zeilen.map((z) => topfFuer(z, katTopf, eigener, hauptKategorie));
-  if (toepfe.some((t) => !t)) throw new Error("Für eine Position fehlt der Topf.");
-  const proTopf = new Map<string, number>();
-  e.zeilen.forEach((z, i) => proTopf.set(toepfe[i]!, (proTopf.get(toepfe[i]!) ?? 0) + Math.abs(z.betrag)));
-  const belegTopf = [...proTopf.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const proTopf = new Map<string | null, number>();
+  e.zeilen.forEach((z, i) => proTopf.set(toepfe[i], (proTopf.get(toepfe[i]) ?? 0) + Math.abs(z.betrag)));
+  const belegTopf = [...proTopf.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 
   // Zahlungen: ohne Konto (ausser Gutscheine) → gewähltes Konto. Passt die Summe nicht, eine Zahlung über den Rest.
   let zahlungen: Zahlung[] = e.zahlungen.map((z) => ({ art: z.art, betrag: z.betrag, label: z.label,
@@ -242,6 +242,14 @@ export async function entwurfSpeichern(d: Db, e: ScanEntwurf, ctx: {
     const art = zahlungen.find((z) => !istGutschein(z.art))?.art ?? "debit_card";
     zahlungen = [...gutscheine, ...(rest > 0 ? [{ art, betrag: rest, konto: ctx.konto, label: null }] : [])];
   }
+  return { kaeufer, hauptKategorie, toepfe, belegTopf, zahlungen };
+}
+
+/** Bestätigen: Laden, Anhang, Kürzel lernen und Beleg buchen, alles in einer Transaktion. */
+export async function entwurfSpeichern(d: Db, e: ScanEntwurf, ctx: Umfeld & { household: string }, ablegen: (sha: string, blob: Blob) => Promise<void> = dateiSpeichern): Promise<string> {
+  const { kaeufer, hauptKategorie, toepfe, belegTopf, zahlungen } = zuordnen(e, ctx);
+  if (!kaeufer) throw new Error("Bitte wählen, von welchem Konto bezahlt wurde.");
+  if (!belegTopf || toepfe.some((t) => !t)) throw new Error("Für eine Position fehlt der Topf.");
 
   const beleg: Beleg = {
     household: ctx.household, art: e.art, datum: e.datum, laden: e.laden, bezeichnung: e.ladenName || null, total: e.total,

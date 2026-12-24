@@ -21,7 +21,7 @@ describe("M2: Belege und Ausgleich", () => {
   test("Migration von 1 auf den neuesten Stand behält bestehende Daten", async () => {
     const alt = new PGlite() as unknown as Db;
     await alt.transaction(async (tx) => { await tx.exec(MIGRATIONS[0].sql); await tx.query(`insert into _schema_version (version) values (1)`); });
-    await alt.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [H]);
+    await alt.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H]);
     expect(await schemaVersion(alt)).toBe(1);
     expect(await migrate(alt)).toBe(MIGRATIONS[MIGRATIONS.length - 1].version);
     expect(Number((await alt.query<{ n: number }>(`select count(*)::int n from category where household_id = $1`, [H])).rows[0].n)).toBe(36);
@@ -31,9 +31,9 @@ describe("M2: Belege und Ausgleich", () => {
     d = alt;
     const id = async (sql: string, p: unknown[] = []) => (await d.query<{ id: string }>(sql, p)).rows[0].id;
     ids = {
-      simon: await id(`select id from person where display_name = 'Simon'`), eliana: await id(`select id from person where display_name = 'Eliana'`),
-      leben: await id(`select id from account where name = 'Gemeinsam Leben'`), sp: await id(`select id from account where name = 'Simon Privat'`),
-      ep: await id(`select id from account where name = 'Eliana Privat'`), lebensmittel: await id(`select id from category where name = 'Lebensmittel'`),
+      simon: await id(`select id from person where display_name = 'Noah'`), eliana: await id(`select id from person where display_name = 'Lea'`),
+      leben: await id(`select id from account where name = 'Gemeinsam Leben'`), sp: await id(`select id from account where name = 'Noah Privat'`),
+      ep: await id(`select id from account where name = 'Lea Privat'`), lebensmittel: await id(`select id from category where name = 'Lebensmittel'`),
       drogerie: await id(`select id from category where name = 'Drogerie'`), kosmetik: await id(`select id from category where name = 'Kosmetik und Coiffeur'`),
     };
   });
@@ -53,9 +53,9 @@ describe("M2: Belege und Ausgleich", () => {
 
   test("Beispiel A: Positionen, Rabatt, Gutschein, eigene Töpfe", async () => {
     a = await belegSpeichern(d, beispielA());
-    expect(await anteile(d, a)).toEqual({ Simon: 14.17, Eliana: 23.01 });
-    expect(await saldoVon(d, "Simon")).toBe(19.92);
-    expect(await saldoVon(d, "Eliana")).toBe(-19.92);
+    expect(await anteile(d, a)).toEqual({ Noah: 14.17, Lea: 23.01 });
+    expect(await saldoVon(d, "Noah")).toBe(19.92);
+    expect(await saldoVon(d, "Lea")).toBe(-19.92);
     const sum = (await d.query<{ i: string; v: string }>(`select item_discount_total::text i, voucher_or_loyalty_redeemed::text v from v_transaction_summary where transaction_id = $1`, [a])).rows[0];
     expect([Number(sum.i), Number(sum.v)]).toEqual([3.9, 5]);
     const geladen = (await belegLaden(d, a))!;
@@ -63,34 +63,34 @@ describe("M2: Belege und Ausgleich", () => {
     expect(geladen.zahlungen.map((z) => z.betrag)).toEqual([5, 32.18]);
   });
 
-  test("Schnellerfassung ohne Positionen; Eliana zahlt", async () => {
+  test("Schnellerfassung ohne Positionen; Lea zahlt", async () => {
     await belegSpeichern(d, { household: H, art: "purchase", datum: "2026-10-10", laden: "00000000-0000-4000-8000-000000000002", bezeichnung: "Coop",
       total: 95.40, topf: ids.leben, kaeufer: ids.eliana, kategorie: ids.lebensmittel, positionen: [], zahlungen: [{ art: "twint", betrag: 95.40, konto: ids.ep }] });
-    expect(await saldoVon(d, "Simon")).toBeCloseTo(19.92 - 47.70, 2);
+    expect(await saldoVon(d, "Noah")).toBeCloseTo(19.92 - 47.70, 2);
   });
 
   test("Bearbeiten: Topf ändern rechnet neu", async () => {
     const b = (await belegLaden(d, a))!;
     b.positionen[3].topf = null;   // Shampoo doch gemeinsam
     await belegSpeichern(d, b);
-    // 6.95 gemeinsam → 3.47/3.48 (Position 4: der Rappen geht diesmal an Eliana)
-    expect(await anteile(d, a)).toEqual({ Simon: 10.69, Eliana: 26.49 });
+    // 6.95 gemeinsam → 3.47/3.48 (Position 4: der Rappen geht diesmal an Lea)
+    expect(await anteile(d, a)).toEqual({ Noah: 10.69, Lea: 26.49 });
     expect(Number((await d.query<{ n: number }>(`select count(*)::int n from line_item where transaction_id = $1`, [a])).rows[0].n)).toBe(5);
   });
 
   test("Gutschrift: kommt im Monat des Eingangs, gleich geteilt", async () => {
     const g = await belegSpeichern(d, { household: H, art: "refund", datum: "2026-10-12", laden: MIGROS, bezeichnung: "Rückgabe Pfanne",
       total: 79.90, topf: ids.leben, kaeufer: ids.simon, kategorie: ids.lebensmittel, positionen: [], zahlungen: [{ art: "credit_card", betrag: 79.90, konto: ids.sp }] });
-    expect(await anteile(d, g)).toEqual({ Simon: -39.95, Eliana: -39.95 });
-    const vorher = await saldoVon(d, "Simon");
+    expect(await anteile(d, g)).toEqual({ Noah: -39.95, Lea: -39.95 });
+    const vorher = await saldoVon(d, "Noah");
     await belegLoeschen(d, g);
-    expect(await saldoVon(d, "Simon")).toBeCloseTo(vorher + 39.95, 2);
+    expect(await saldoVon(d, "Noah")).toBeCloseTo(vorher + 39.95, 2);
   });
 
   test("Fremdwährung", async () => {
     const e = await belegSpeichern(d, { household: H, art: "purchase", datum: "2026-10-12", laden: null, bezeichnung: "Lidl Konstanz", waehrung: "EUR", kurs: 0.94,
       total: 50, topf: ids.leben, kaeufer: ids.eliana, kategorie: ids.lebensmittel, positionen: [], zahlungen: [{ art: "debit_card", betrag: 50, konto: ids.ep }] });
-    expect(await anteile(d, e)).toEqual({ Simon: 23.5, Eliana: 23.5 });
+    expect(await anteile(d, e)).toEqual({ Noah: 23.5, Lea: 23.5 });
   });
 
   test("Fehler werden verständlich abgewiesen", async () => {
@@ -102,11 +102,11 @@ describe("M2: Belege und Ausgleich", () => {
   });
 
   test("Ausgleich: wer schuldet, zahlt – danach quitt", async () => {
-    const simon = await saldoVon(d, "Simon");   // A 22.93 − Coop 47.70 − Lidl 23.50 = −48.27
+    const simon = await saldoVon(d, "Noah");   // A 22.93 − Coop 47.70 − Lidl 23.50 = −48.27
     expect(simon).toBeCloseTo(-48.27, 2);
     await ausgleichBuchen(d, { household: H, von: ids.simon, an: ids.eliana, betrag: -simon, datum: "2026-10-14", mittel: "Twint" });
-    expect(await saldoVon(d, "Eliana")).toBe(0);
-    expect(await saldoVon(d, "Simon")).toBe(0);
+    expect(await saldoVon(d, "Lea")).toBe(0);
+    expect(await saldoVon(d, "Noah")).toBe(0);
   });
 
   test("Eigener Laden wird nur einmal angelegt", async () => {
@@ -122,7 +122,7 @@ describe("M2: Belege werden abgeglichen", () => {
   beforeAll(async () => { srv = await server(); a = await handy(); b = await handy(); });
 
   test("Beleg von Handy A erscheint mit gleichem Saldo auf Handy B; Ändern und Löschen auch", async () => {
-    await a.query(`select seed_household($1, 'Altstetten', 'Simon', 'Eliana')`, [H2]);
+    await a.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H2]);
     const q = async (db: Db, sql: string) => (await db.query<{ id: string }>(sql)).rows[0].id;
     const simon = await q(a, `select id from person where sort = 1`);
     await a.query(`insert into household_member (household_id, user_id, role, person_id) values ($1, $2, 'owner', $3)`, [H2, SIMON, simon]);
@@ -133,7 +133,7 @@ describe("M2: Belege werden abgeglichen", () => {
     sb = new SyncEngine(b, new PGliteRemote(srv, ELIANA));
     expect((await sb.sync()).error).toBeUndefined();
 
-    const leben = await q(a, `select id from account where name = 'Gemeinsam Leben'`), sp = await q(a, `select id from account where name = 'Simon Privat'`);
+    const leben = await q(a, `select id from account where name = 'Gemeinsam Leben'`), sp = await q(a, `select id from account where name = 'Noah Privat'`);
     const laden = await ladenAnlegen(a, H2, "Bäckerei Hug");
     const id = await belegSpeichern(a, { household: H2, art: "purchase", datum: "2026-10-14", laden, total: 12.35, topf: leben, kaeufer: simon, kategorie: null,
       positionen: [{ text: "Zopf", betrag: 7.35, kategorie: null, topf: null }, { text: "Gipfeli", betrag: 5, rabatt: 1, kategorie: null, topf: sp }],
@@ -141,7 +141,7 @@ describe("M2: Belege werden abgeglichen", () => {
     expect((await sa.sync()).error).toBeUndefined();
     expect((await sb.sync()).error).toBeUndefined();
     const s = async (db: Db) => (await db.query<{ n: string; b: string }>(`select display_name n, balance::text b from v_settlement_balance where household_id = $1 order by 1`, [H2])).rows.map((r) => [r.n, Number(r.b)]);
-    expect(await s(a)).toEqual([["Eliana", -3.67], ["Simon", 3.67]]);
+    expect(await s(a)).toEqual([["Lea", -3.67], ["Noah", 3.67]]);
     expect(await s(b)).toEqual(await s(a));
     expect(Number((await b.query<{ n: number }>(`select count(*)::int n from line_item_allocation`)).rows[0].n)).toBe(3);
     expect((await b.query<{ n: string }>(`select name n from merchant where id = $1`, [laden])).rows[0].n).toBe("Bäckerei Hug");
@@ -152,8 +152,8 @@ describe("M2: Belege werden abgeglichen", () => {
     await belegSpeichern(b, beleg);
     expect((await sb.sync()).error).toBeUndefined();
     expect((await sa.sync()).error).toBeUndefined();
-    // Gipfeli jetzt gemeinsam: Simon trägt 3.68 + 2.50, Eliana 3.67 + 2.50 → Eliana schuldet 6.17
-    expect(await s(a)).toEqual([["Eliana", -6.17], ["Simon", 6.17]]);
+    // Gipfeli jetzt gemeinsam: Noah trägt 3.68 + 2.50, Lea 3.67 + 2.50 → Lea schuldet 6.17
+    expect(await s(a)).toEqual([["Lea", -6.17], ["Noah", 6.17]]);
     expect(await s(b)).toEqual(await s(a));
     // Keine Endlosschleife: nach dem Abgleich ist nichts mehr offen
     expect(await sa.pending()).toBe(0);
@@ -164,7 +164,7 @@ describe("M2: Belege werden abgeglichen", () => {
     await belegLoeschen(a, id);
     expect((await sa.sync()).error).toBeUndefined();
     expect((await sb.sync()).error).toBeUndefined();
-    expect(await s(b)).toEqual([["Eliana", 0], ["Simon", 0]]);
+    expect(await s(b)).toEqual([["Lea", 0], ["Noah", 0]]);
     expect(Number((await b.query<{ n: number }>(`select count(*)::int n from line_item`)).rows[0].n)).toBe(0);
     expect(Number((await b.query<{ n: number }>(`select count(*)::int n from line_item_allocation`)).rows[0].n)).toBe(0);
   });

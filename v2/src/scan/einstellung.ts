@@ -1,6 +1,6 @@
 import { STANDARD_MODELL } from "./ki";
 
-/** KI-Erkennung: API-Schlüssel und Modell. Bleiben auf diesem Handy (localStorage), werden nie abgeglichen. */
+/** KI-Erkennung: API-Schlüssel und Modell. Bleiben auf diesem Gerät (localStorage), werden nie abgeglichen. */
 const SCHLUESSEL = "haushalt-ki";
 export interface KiEinstellung { schluessel: string; modell: string }
 

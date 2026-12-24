@@ -1,0 +1,70 @@
+name: Haushalt
+
+# Prüft die App «Haushalt» (v2/) bei jedem Pull Request und auf main. Der Abgleich läuft hier gegen ein nachgebautes
+# Supabase (PostgreSQL 16 vom Runner, PostgREST aus dem Release). Öffentliches Repo: kostet keine Minuten.
+on:
+  pull_request:
+    paths: ['v2/**', 'neu/**', 'ocr/**', 'bon.js', 'CLAUDE.md', '.github/workflows/haushalt.yml']
+  push:
+    branches: [main]
+    paths: ['v2/**', 'neu/**', 'ocr/**', 'bon.js', '.github/workflows/haushalt.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: haushalt-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    name: ${{ matrix.teil }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [Rechnen und Daten, Browser]
+    defaults:
+      run:
+        working-directory: v2
+    env:
+      POSTGREST_BIN: /tmp/pgrst/postgrest
+      POSTGREST_URL: https://github.com/PostgREST/postgrest/releases/download/v12.2.12/postgrest-v12.2.12-linux-static-x86-64.tar.xz
+      POSTGREST_SHA: 5de4092f1719da3353c40bf96c8dec6913f2254a7cd0b61cc05f233153b557d5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # der Update-Test holt ältere Fassungen aus dem Verlauf
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - run: npm ci
+      - name: PostgREST für den Abgleich holen
+        run: |
+          mkdir -p /tmp/pgrst
+          curl -sSL --retry 3 -o /tmp/pgrst.tar.xz "$POSTGREST_URL"
+          echo "$POSTGREST_SHA  /tmp/pgrst.tar.xz" | sha256sum --check
+          tar -xJf /tmp/pgrst.tar.xz -C /tmp/pgrst
+
+      - name: Typen
+        if: matrix.teil != 'Browser'
+        run: npx tsc --noEmit
+      - name: Datenbank, Rechnen, Abgleich, Schreibweise
+        if: matrix.teil != 'Browser'
+        run: npx vitest run
+      - name: Build in neu/ passt zum Quelltext
+        if: matrix.teil != 'Browser'
+        run: |
+          STAND="$(sed -n 's,^// Stand ,,p' ../neu/sw.js)" npx vite build
+          test -z "$(git status --porcelain -- ../neu)" || { git status --short -- ../neu; echo "::error::neu/ ist veraltet: in v2 «npx vite build» ausführen und mitcommitten."; exit 1; }
+
+      - name: Chromium
+        if: matrix.teil == 'Browser'
+        run: npx playwright install --with-deps chromium
+      - name: Browser-Tests
+        if: matrix.teil == 'Browser'
+        run: npx playwright test --workers 2

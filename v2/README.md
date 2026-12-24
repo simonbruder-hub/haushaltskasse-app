@@ -1,7 +1,17 @@
-# Haushalt – neue App (Module 1 bis 5)
+# Haushalt
 
-Läuft unter **https://simonbruder-hub.github.io/haushaltskasse-app/neu/** – parallel zur bisherigen App «Kasse unterwegs».
-Quellcode in diesem Ordner, der fertige Build liegt in `../neu/`.
+Haushaltskasse für zwei: Belege erfassen und scannen, Ausgleich, Budget, Preise. Läuft unter
+**https://simonbruder-hub.github.io/haushaltskasse-app/neu/**, neben der früheren App «Kasse unterwegs», und gehört zu
+[ViaTempo](https://simonbruder-hub.github.io/apps/). Quellcode in diesem Ordner, der fertige Build liegt in `../neu/`.
+
+## Aussehen und Bedienung
+
+- Farben, Schriften, Bausteine, Bewegungen und das Menü «Alle Apps» kommen von ViaTempo (`src/gemeinsam/`, Kopien, geholt mit
+  `npm run gemeinsam`); die Farbe von Haushalt ist Beere. Hell und Dunkel gelten für alle Apps gemeinsam.
+- **Handy:** Leiste unten mit Übersicht, Belege, Erfassen, Ausgleich und Mehr; «Speichern» bleibt beim Erfassen sichtbar.
+- **Laptop:** alle Bereiche im Kopf, Inhalt in zwei Spalten; beim Erfassen steht rechts, wer was trägt.
+- Löschen braucht zwei Schritte oder gedrückt halten. Zurück führt an die Stelle, an der man war.
+- Jede Seite besteht die Prüfung auf Barrierefreiheit (axe) in Hell und Dunkel, auch auf einem schmalen Handy (320 Pixel).
 
 ## Was M1 kann
 
@@ -24,14 +34,14 @@ Quellcode in diesem Ordner, der fertige Build liegt in `../neu/`.
 ## Was M2 kann
 
 - **Erfassen in wenigen Sekunden** (runder Knopf in der Mitte der Leiste):
-  - Betrag, Datum (Heute), Laden als Chips (die häufigsten zuerst, «Anderer …» legt einen neuen an)
+  - Betrag, Datum (Heute), Laden zum Antippen (die häufigsten zuerst, «Anderer Laden» legt einen neuen an)
   - Kategorie mit Vorschlägen, daraus der Topf («Lebensmittel» → Gemeinsam Leben); jederzeit änderbar
   - bezahlt von welchem Konto und womit (Karte, Twint, bar …)
   - Einkauf, Rechnung oder **Gutschrift** (Geld zurück, z. B. Rückgabe)
-- **Positionen:** Teile eines Belegs in einen anderen Topf legen (Shampoo nur für Simon), mit Rabatt. Der Rest wird automatisch als «Übriges» im Topf des Belegs erfasst.
+- **Positionen:** Teile eines Belegs in einen anderen Topf legen (Shampoo nur für dich), mit Rabatt. Der Rest wird automatisch als «Übriges» im Topf des Belegs erfasst.
 - **Gutscheine und Punkte** (Cumulus, Superpunkte, Reka, Lunch-Check): ändern die Beteiligung nicht, sie zählen für beide nach Anteil.
 - **Fremdwährung** mit Kurs (der zuletzt verwendete wird vorgeschlagen).
-- **Vorschau vor dem Speichern:** wer trägt wie viel, wer schuldet wem aus diesem Beleg.
+- **Vorschau vor dem Speichern:** wer trägt wie viel, wer schuldet wem aus diesem Beleg, auf den Rappen gleich wie danach gebucht.
 - **Belege:** nach Monat mit Summen, Suche, Filter Gemeinsam / pro Person; Detail mit Anteilen, Positionen und Zahlungen; bearbeiten und löschen.
 - **Ausgleich:** wer schuldet wem, wie sich das zusammensetzt, Verlauf mit laufendem Stand, Ausgleichszahlung buchen (Twint, Überweisung, bar).
 - **Übersicht:** Ausgleich, dieser Monat nach Topf, zuletzt erfasste Belege.
@@ -41,15 +51,15 @@ Quellcode in diesem Ordner, der fertige Build liegt in `../neu/`.
 
 - **Beleg scannen:** Im Erfassen-Formular «Fotografieren» oder «Foto / PDF». Die App liest Laden, Datum, Uhrzeit, alle Positionen mit Menge und Rabatt, Rabatte auf den ganzen Einkauf, Rundung und Zahlungen (Karte über die letzten 4 Ziffern dem Konto zugeordnet, Gutscheine und Punkte ohne Konto).
 - **Zwei Wege:**
-  - **KI-Erkennung** mit Claude (Einstellungen → «Belege lesen»): sehr genau, schlägt pro Position Produkt und Kategorie vor, liest auch PDF-E-Belege. Braucht einen eigenen Anthropic-API-Schlüssel; Kosten je nach Modell von unter 1 Rappen (Haiku) bis etwa 10–15 Rappen (Opus) pro Beleg.
+  - **KI-Erkennung** mit Claude (Einstellungen → «Belege lesen»): sehr genau, schlägt pro Position Produkt und Kategorie vor, liest auch PDF-E-Belege. Braucht einen eigenen Anthropic-API-Schlüssel; Kosten je nach Modell von unter 1 Rappen (Haiku) bis etwa 10 bis 15 Rappen (Opus) pro Beleg.
   - **Ohne KI / ohne Netz:** Texterkennung auf dem Handy (Tesseract aus «Kasse unterwegs»). Weniger genau, kostenlos, nach dem ersten Gebrauch auch offline.
-- **Prüf-Dialog:** jede Position mit Ampel (gelernt · Vorschlag · KI · neu · prüfen), Kategorie und Topf mit einem Tipp änderbar, Summenkontrolle, Vorschau wer wem schuldet. Gebucht wird erst nach «Bestätigen».
+- **Prüf-Dialog:** jede Position mit ihrem Stand (Vorschlag, Vorschlag der KI, neu, bitte prüfen; gelernte ohne Hinweis), Kategorie und Topf mit einem Tipp änderbar, Summenkontrolle, Vorschau wer wem schuldet. Gebucht wird erst nach «Bestätigen».
 - **Lernt eure Kürzel:** Jede bestätigte Position kommt ins Wörterbuch (Laden + Belegtext → Produkt + Kategorie). Beim nächsten Beleg ist sie vorausgefüllt; ab der fünften Bestätigung gilt sie als sicher. Ohne Kategorie nimmt die App die bei diesem Laden übliche, bei Supermärkten «Lebensmittel».
 - **Belegfoto** bleibt auf dem Handy und ist im Beleg mit einem Tipp sichtbar. Ein zweites Mal dasselbe Foto oder derselbe Einkauf (Laden, Datum, Total) wird erkannt.
 - **Dokumentscanner mit Live-Kamera** (aus «Kasse unterwegs» übernommen): «Fotografieren» öffnet die Kamera. Die App findet die Kanten des Belegs, löst nach kurzer Ruhe selbst aus, entzerrt und verbessert den Kontrast (Kontrast · Farbe · S/W).
   - Lange Belege Teil für Teil von oben nach unten aufnehmen; dieselbe Ansicht wird nicht ein zweites Mal aufgenommen.
   - Ecken und Kanten mit Lupe nachziehen, drehen, «Automatisch», «Ganzes Bild»; Bilder aus der Galerie laufen über denselben Zuschnitt.
-- **Ähnliche Kürzel:** Kennt das Wörterbuch einen Belegtext nicht genau, schlägt es das ähnlichste Kürzel beim gleichen Laden vor (Trigramm-Ähnlichkeit ≥ 0.55, wie `pg_trgm`) – gelb, mit «ähnlich wie …».
+- **Ähnliche Kürzel:** Kennt das Wörterbuch einen Belegtext nicht genau, schlägt es das ähnlichste Kürzel beim gleichen Laden vor (Trigramm-Ähnlichkeit ≥ 0.55, wie `pg_trgm`), als Vorschlag mit «ähnlich wie …».
 - **Bekannte Produkte für die KI:** Die KI bekommt die Produktnamen des Haushalts mit und verwendet sie wieder, statt Doppelte anzulegen.
 - **Kosten pro Scan:** Im Beleg stehen Modell, Tokens und die geschätzten Kosten, in den Einstellungen die Summe pro Monat.
 
@@ -57,7 +67,7 @@ Quellcode in diesem Ordner, der fertige Build liegt in `../neu/`.
 
 - **Preis prüfen im Laden** (Übersicht → «Preis prüfen» oder Mehr → Produkte und Preise):
   - Strichcode (EAN-13, EAN-8, UPC) mit der Kamera scannen oder eintippen (Prüfziffer wird kontrolliert).
-  - Bekannter Artikel: sofort, auch offline. Sonst Nachschlagen bei OpenFoodFacts, Open Beauty Facts und Open Products Facts (Name, Marke, Packung, Bild); nicht gefunden → kurz von Hand erfassen. Ladeninterne Codes (20–29) werden nicht nachgeschlagen.
+  - Bekannter Artikel: sofort, auch offline. Sonst Nachschlagen bei OpenFoodFacts, Open Beauty Facts und Open Products Facts (Name, Marke, Packung, Bild); nicht gefunden → kurz von Hand erfassen. Ladeninterne Codes (20 bis 29) werden nicht nachgeschlagen.
   - Einmal einem Produkt zuordnen («Kaffeebohnen»), danach weiss die App es.
   - Preise pro Laden, umgerechnet pro kg, l, 100 g, 100 ml oder Stück; der günstigste ist hervorgehoben. Eine Aktion zählt 7 Tage, Preise älter als 60 Tage sind abgeschwächt.
   - **Regalpreis erfassen:** Laden, Preis, Aktion (mit Normalpreis, falls angeschrieben). Der Laden bleibt für die nächsten Scans gewählt.
@@ -150,10 +160,14 @@ npm run build          # Typprüfung + Build nach ../neu
 npm test               # Datenbank-Tests (Rechnen 60 Prüfungen, Belege, Scanner, Preise, Abgleich, RLS)
 npm run e2e            # Browser-Tests (Playwright)
 npm run migration      # supabase/migrations/… aus db/*.sql neu erzeugen
+npm run gemeinsam      # Aussehen und Menü aus ViaTempo holen (VIATEMPO=…/apps, LUCIDE=… für neue Zeichen)
+npm run icons          # App-Icons aus dem Zeichen neu erzeugen
 ```
 
 Mit lokalem PostgreSQL und PostgREST (`POSTGREST_BIN=/pfad/postgrest`) laufen zusätzlich:
 - `db/tests/supabase.test.ts`: die echte Migration, RLS und der Abgleich über PostgREST und supabase-js
 - `tests/abgleich.spec.ts`: zwei Handys im Browser gegen diesen Nachbau (inklusive Beleg, Ausgleich und Korrektur)
 
-Weitere Browser-Tests: `m3.spec.ts` (Scanner mit simulierter Claude-API und echter Offline-Erkennung), `kamera.spec.ts` (Dokumentscanner mit künstlicher Kamera), `m4.spec.ts` (Strichcode mit künstlicher Kamera, simuliertes OpenFoodFacts, Regalpreis, Alarm), `m5.spec.ts` (Budget, Fixkost, Dauerauftrag, Übersicht), `pages.spec.ts` (Aufbau wie GitHub Pages, Texterkennung offline), `update.spec.ts` (Update von M1, M2 und M3 mit vorhandenen Daten).
+Beides läuft bei jedem Pull Request auf GitHub (`.github/workflows/haushalt.yml`), auch ohne PostgREST auf dem eigenen Rechner.
+
+Weitere Browser-Tests: `ansicht.spec.ts` (jede Seite in Hell und Dunkel: axe, Knopfgrössen, Rand), `m3.spec.ts` (Scanner mit simulierter Claude-API und echter Offline-Erkennung), `kamera.spec.ts` (Dokumentscanner mit künstlicher Kamera), `m4.spec.ts` (Strichcode mit künstlicher Kamera, simuliertes OpenFoodFacts, Regalpreis, Alarm), `m5.spec.ts` (Budget, Fixkost, Dauerauftrag, Übersicht), `pages.spec.ts` (Aufbau wie GitHub Pages, Texterkennung offline), `update.spec.ts` (Update von M1, M2 und M3 mit vorhandenen Daten).
