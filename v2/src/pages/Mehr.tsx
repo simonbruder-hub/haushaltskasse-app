@@ -25,7 +25,7 @@ export function Mehr() {
       <nav className="gruppen" aria-label="Weitere Seiten">
         <Gruppe titel="Auswerten und planen" eintraege={[
           ["ausgleich", "ausgleich", "Ausgleich", "Wer wem wie viel schuldet"],
-          ["budget", "budget", "Budget und Planung", "Budgets, Fixkosten, Verträge, Sparziele, Daueraufträge"],
+          ["budget", "budget", "Budget und Planung", "Budgets, Fixkosten, Abos, Sparziele, Daueraufträge, Auswertung"],
           ["preise", "preis", "Produkte und Preise", preise ? [viele(preise.n, "Produkt", "Produkte"), preise.alarme > 0 && viele(preise.alarme, "Preisalarm", "Preisalarme")].filter(Boolean).join(" · ") : ""],
         ]} />
         <Gruppe titel="Einrichten" eintraege={[

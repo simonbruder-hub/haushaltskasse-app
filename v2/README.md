@@ -82,17 +82,22 @@ Haushaltskasse für zwei: Belege erfassen und scannen, Ausgleich, Budget, Preise
 ## Was M5 kann
 
 Alles unter **Mehr → Budget und Planung** (Reiter):
-- **Budgets:** pro Person (zählt die Hälfte vom Gemeinsamen und alles Eigene) oder pro Topf, für alles, einen Lebensbereich oder eine Kategorie. Mit Übertrag (nichts, Überschuss, Überschuss und Defizit) und **Safe-to-Spend**: «Heute noch» CHF x, Tagesbetrag, Tempo (auf Kurs, knapp, über Budget). Kategorien mit Sparziel belasten das Sparziel statt das Budget.
+- **Budgets:** pro Person (zählt die Hälfte vom Gemeinsamen und alles Eigene) oder pro Topf, für alles, einen Lebensbereich oder eine Kategorie. Jede Zeile zeigt Soll, Ist und **Rest**, dazu einen Balken und «heute noch» CHF x (Safe-to-Spend). Farbe trägt nur die Ampel am Rest: auf Kurs, wird knapp (pro Tag liegt weniger als 60 % des Geplanten drin), überzogen (Soll wirklich überschritten). Monat zurückblättern; antippen zeigt die letzten sechs Monate und die grössten Ausgaben. «Noch ohne Budget» nennt, wofür sonst Geld ausgegeben wurde. Mit Übertrag (nichts, Überschuss, Überschuss und Defizit). Kategorien mit Sparziel belasten das Sparziel statt das Budget.
 - **Fixkosten:** Betrag und Rhythmus, Monatsäquivalent, Anteil je Person, nächste Fälligkeit. «Als bezahlt buchen» macht daraus einen Beleg (Rechnung) und rückt die Fälligkeit weiter.
 - **Verträge:** Verlängerung, Laufzeit, Kündigungsfrist (auch «bis Monatsende»); Status Läuft · Bald kündigen · Letzte Chance · Frist verpasst; «Ich habe gekündigt».
+- **Abos:** Fixkosten mit dem Schalter «Ist ein Abo», das Teuerste zuerst, gerechnet auf ein Jahr, mit Anteil je Person und der Kündigungsfrist aus dem Vertrag.
 - **Sparziele:** Konto, auf dem das Geld liegt, Topf und Kategorie, Ziel, Datum, Monatsrate; Stand, nötige Rate, Auf Kurs; Einzahlungen und Korrekturen von Hand.
 - **Daueraufträge** (Lohn → Topf, Sparen): buchen sich selbst, sobald sie fällig sind, auf beiden Handys nur einmal; frühere Monate werden nachgebucht (höchstens 36). Dazu einmalige Überweisungen.
-- **50/30/20** pro Person und Monat: Bedarf, Wünsche, Gespart (Überweisungen auf eigene Sparkonten), nicht verplant, gegen das Einkommen.
+- **Auswertung** für beide oder eine Person:
+  - *Wohin das Geld geht:* Ausgaben nach Lebensbereich, mit dem Schnitt der drei Monate davor als Strich.
+  - *50/30/20:* Bedarf, Wünsche, Gespart (Überweisungen auf eigene Sparkonten), nicht verplant, gegen das Einkommen.
+  - *Wie lange reicht das Geld?* Kurve über zwei Jahre mit drei Reglern (Geld heute, Einnahmen, Ausgaben). Die Startwerte kommen aus der App: Stand der Konten, Nettolohn, Schnitt der letzten drei Monate ohne Fixkosten. Jede Fixkost zählt in dem Monat, in dem sie fällig ist. Was man schiebt, wird nicht gespeichert.
 - **Übersicht:** Karte «Das darfst du heute noch ausgeben» und Kündigungsfristen.
 
 ## Einkaufsliste (M6)
 
 - **Eintippen:** Enter setzt den Eintrag auf die Liste, das Feld ist gleich bereit für den nächsten. Kopierter Text wird pro Zeile ein Eintrag, auch der Einkaufszettel aus dem Kochbuch. Nichts steht doppelt darauf.
+- **Aus dem Kochbuch:** Legt das Kochbuch einen Zettel ab (`localStorage`, Schlüssel `viatempo.einkauf`, Format bei `zettelLesen` in `src/lib/einkauf.ts`), bietet ihn die Liste zum Übernehmen oder Verwerfen an. Das Kochbuch schickt ihn, sobald Auftrag 45 im gemeinsamen Repo umgesetzt ist.
 - **Abhaken:** Die ganze Zeile ist der Knopf. Sie bleibt kurz an ihrem Platz und wandert dann in den Wagen; nochmals antippen holt sie zurück.
 - **Für beide:** Mit eingerichtetem Abgleich haben beide Handys dieselbe Liste. Solange sie offen ist, schaut die App alle 20 Sekunden nach. Ohne Abgleich lässt sie sich als Text teilen und beim anderen einfügen.
 - **Bekannte Produkte:** «Auf die Einkaufsliste» beim Produkt und beim Preis prüfen; die Liste zeigt den günstigsten Laden, sobald Preise aus zwei Läden da sind.
@@ -179,4 +184,4 @@ Mit lokalem PostgreSQL und PostgREST (`POSTGREST_BIN=/pfad/postgrest`) laufen zu
 
 Beides läuft bei jedem Pull Request auf GitHub (`.github/workflows/haushalt.yml`), auch ohne PostgREST auf dem eigenen Rechner.
 
-Weitere Browser-Tests: `ansicht.spec.ts` (jede Seite in Hell und Dunkel: axe, Knopfgrössen, Rand), `einkauf.spec.ts` (Einkaufsliste, auch mit Tastatur und ohne Netz), `m3.spec.ts` (Scanner mit simulierter Claude-API und echter Offline-Erkennung), `kamera.spec.ts` (Dokumentscanner mit künstlicher Kamera), `m4.spec.ts` (Strichcode mit künstlicher Kamera, simuliertes OpenFoodFacts, Regalpreis, Alarm), `m5.spec.ts` (Budget, Fixkost, Dauerauftrag, Übersicht), `pages.spec.ts` (Aufbau wie GitHub Pages, Texterkennung offline), `update.spec.ts` (Update von M1, M2 und M3 mit vorhandenen Daten).
+Weitere Browser-Tests: `ansicht.spec.ts` (jede Seite in Hell und Dunkel: axe, Knopfgrössen, Rand), `einkauf.spec.ts` (Einkaufsliste, auch mit Tastatur und ohne Netz), `m3.spec.ts` (Scanner mit simulierter Claude-API und echter Offline-Erkennung), `kamera.spec.ts` (Dokumentscanner mit künstlicher Kamera), `m4.spec.ts` (Strichcode mit künstlicher Kamera, simuliertes OpenFoodFacts, Regalpreis, Alarm), `m5.spec.ts` (Budget, Fixkost, Dauerauftrag, Übersicht), `planung.spec.ts` (Ampel und Einzelheiten der Budgets, Abos, wie lange das Geld reicht), `pages.spec.ts` (Aufbau wie GitHub Pages, Texterkennung offline), `update.spec.ts` (Update von M1, M2 und M3 mit vorhandenen Daten).

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, test } from "vitest";
 import type { Db } from "../../src/db/types";
-import { abhaken, EINTRAG_LAENGE, eintragen, entfernen, erledigteEntfernen, LISTE_SQL, umbenennen, zeilen, type Eintrag } from "../../src/lib/einkauf";
+import { abhaken, EINTRAG_LAENGE, eintragen, entfernen, erledigteEntfernen, LISTE_SQL, umbenennen, ZEILEN_HOECHSTENS, zeilen, zettelLesen, type Eintrag } from "../../src/lib/einkauf";
 import { SyncEngine } from "../../src/sync/engine";
 import { PGliteRemote } from "../../src/sync/remote-pglite";
 import { abbild, handy, server } from "./hilfe";
@@ -11,6 +11,13 @@ const liste = async (db: Db, h: string) => (await db.query<Eintrag>(LISTE_SQL, [
 const text = async (db: Db, h: string) => (await liste(db, h)).map((e) => (e.erledigt ? `(${e.name})` : e.name));
 
 describe("Text zu Einträgen", () => {
+  test("Zettel aus einer anderen App: nur das vereinbarte Format, nie mehr als die Liste nimmt", () => {
+    const zettel = (x: unknown) => zettelLesen(JSON.stringify(x));
+    expect(zettel({ v: 1, von: "Kochbuch", zeit: "2026-12-24T10:00:00Z", zeilen: [" Salz ", "Mehl  (200 g)", "", 7] })).toEqual({ von: "Kochbuch", zeilen: ["Salz", "Mehl (200 g)"] });
+    expect(zettel({ v: 1, zeilen: Array(500).fill("x".repeat(500)) })).toEqual({ von: "", zeilen: Array(ZEILEN_HOECHSTENS).fill("x".repeat(EINTRAG_LAENGE)) });
+    for (const x of [{ v: 2, zeilen: ["Salz"] }, { v: 1, zeilen: [] }, { v: 1, zeilen: "Salz" }, { zeilen: ["Salz"] }, [], 7, null]) expect(zettel(x)).toBeNull();
+    for (const roh of [null, "", "{"]) expect(zettelLesen(roh)).toBeNull();
+  });
   test("eine Zeile pro Eintrag, ohne Zeichen am Anfang", () => {
     expect(zeilen("Milch 2 l\r\n\n  Brot  \n1.5 l Cola\n2 kg Mehl")).toEqual(["Milch 2 l", "Brot", "1.5 l Cola", "2 kg Mehl"]);
     expect(zeilen("- Milch\n* Brot\n\u2022 Eier\n- [ ] Butter\n[x] Salz\n\u2610 Reis\n1. Tee\n2) Zimt")).toEqual(["Milch", "Brot", "Eier", "Butter", "Salz", "Reis", "Tee", "Zimt"]);

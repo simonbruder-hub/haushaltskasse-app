@@ -179,7 +179,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const nr = useRef(0);
   // Bei offenem Fenster steht die Meldung darin: alles ausserhalb ist für Screenreader und Zeiger stumm geschaltet
   const zeigen = useCallback((text: string) => setM({ text, nr: ++nr.current, ort: [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body }), []);
-  useEffect(() => { if (!m) return; const t = setTimeout(() => setM(null), 3500); return () => clearTimeout(t); }, [m]);
+  // Kurze Meldungen 3.5 s, längere so lange, dass man sie in Ruhe lesen kann
+  useEffect(() => { if (!m) return; const t = setTimeout(() => setM(null), Math.max(3500, m.text.length * 80)); return () => clearTimeout(t); }, [m]);
   return <ToastCtx.Provider value={zeigen}>{children}{m && createPortal(<Toast key={m.nr} text={m.text} />, m.ort)}</ToastCtx.Provider>;
 }
 function Toast({ text }: { text: string }) {

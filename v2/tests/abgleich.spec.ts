@@ -128,5 +128,5 @@ test("Zwei Geräte: einrichten, einladen, beitreten, Änderungen hin und her", a
   await lea.page.getByRole("checkbox", { name: "Milch" }).check({ timeout: 40_000 });
   await expect(noah.page.getByRole("list", { name: "Im Wagen" }).getByRole("checkbox", { name: "Milch" })).toBeChecked({ timeout: 40_000 });
 
-  expect([...noah.fehler, ...lea.fehler].filter((f) => !/ErrnoError/.test(f))).toEqual([]);
+  expect([...noah.fehler, ...lea.fehler]).toEqual([]);
 });

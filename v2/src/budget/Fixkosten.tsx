@@ -9,12 +9,12 @@ import { Icon } from "../ui/Icon";
 import { BereichSelect, Haken, KontoSelect, Neu } from "./bausteine";
 
 /** Fixkosten (Monatsäquivalent je Topf und Person) und Verträge mit Kündigungsterminen (Blueprint §2.6) */
-interface Fix {
+export interface Fix {
   id: string; name: string; life_area_id: string; bereich: string; category_id: string | null; contract_id: string | null; cost_account_id: string; topf: string;
   pay_from_account_id: string | null; amount: string; frequency: Haeufigkeit; next_due_date: string; naechste: string; spending_class: "need" | "want" | "saving";
-  is_active: boolean; monatlich: string;
+  is_active: boolean; is_subscription: boolean; monatlich: string; jaehrlich: string;
 }
-interface Vertrag {
+export interface Vertrag {
   id: string; name: string; counterparty: string; contract_number: string | null; renewal_date: string; renewal_period_months: number; auto_renews: boolean;
   cancellation_notice_days: number; notice_to_month_end: boolean; cancelled_on: string | null; note: string | null;
   cancellation_deadline: string | null; remind_on: string | null; days_left: number | null; status: string | null;
@@ -23,22 +23,30 @@ export const FRIST: Record<string, [string, string]> = {
   ok: ["Läuft", ""], remind: ["Bald kündigen", "schild-warn"], last_chance: ["Letzte Chance", "schild-crit"], missed: ["Frist verpasst", "schild-crit"],
 };
 
-export function Fixkosten() {
-  const { household, personen } = useHaushalt();
-  const [fix, setFix] = useState<Fix | "neu" | null>(null);
-  const [vertrag, setVertrag] = useState<Vertrag | "neu" | null>(null);
+/** Fixkosten und Verträge: Beide Reiter («Fixkosten» und «Abos») zeigen sie */
+export function useFixkosten() {
+  const { household } = useHaushalt();
   const kosten = useQuery<Fix>(
     `select f.id, f.name, f.life_area_id, la.name as bereich, f.category_id, f.contract_id, f.cost_account_id, a.name as topf, f.pay_from_account_id, f.amount::text,
             f.frequency::text, f.next_due_date::text, naechste_faelligkeit(f.next_due_date, f.frequency, $2)::text as naechste, f.spending_class::text, f.is_active,
-            round(f.amount * frequency_per_month(f.frequency), 2)::text as monatlich
+            f.is_subscription,
+            round(f.amount * frequency_per_month(f.frequency), 2)::text as monatlich, round(f.amount * frequency_per_month(f.frequency) * 12, 2)::text as jaehrlich
        from fixed_cost f join life_area la on la.id = f.life_area_id join account a on a.id = f.cost_account_id
       where f.household_id = $1 order by f.is_active desc, f.name`, [household, heute()]);
-  const anteile = useQuery<{ person_id: string; monthly_share: string }>(`select person_id, monthly_share::text from v_fixed_cost_person_monthly where household_id = $1`, [household]) ?? [];
   const vertraege = useQuery<Vertrag>(
     `select k.id, k.name, k.counterparty, k.contract_number, k.renewal_date::text, k.renewal_period_months, k.auto_renews, k.cancellation_notice_days, k.notice_to_month_end,
             k.cancelled_on::text, k.note, d.cancellation_deadline::text, d.remind_on::text, d.days_left, d.status
        from contract k left join vertrags_fristen($1, $2) d on d.contract_id = k.id
       where k.household_id = $1 order by k.cancelled_on is not null, d.cancellation_deadline nulls last, k.name`, [household, heute()]);
+  return { kosten, vertraege };
+}
+
+export function Fixkosten() {
+  const { household, personen } = useHaushalt();
+  const [fix, setFix] = useState<Fix | "neu" | null>(null);
+  const [vertrag, setVertrag] = useState<Vertrag | "neu" | null>(null);
+  const { kosten, vertraege } = useFixkosten();
+  const anteile = useQuery<{ person_id: string; monthly_share: string }>(`select person_id, monthly_share::text from v_fixed_cost_person_monthly where household_id = $1`, [household]) ?? [];
   const summe = (kosten ?? []).filter((f) => f.is_active).reduce((s, f) => s + Number(f.monatlich), 0);
   const neueFixkost = <Neu text="Fixkost" onClick={() => setFix("neu")} />;
   const neuerVertrag = <Neu text="Vertrag" ruhig onClick={() => setVertrag("neu")} />;
@@ -62,7 +70,7 @@ export function Fixkosten() {
                 <li key={f.id} aria-label={f.name}>
                   <button type="button" className="row" onClick={() => setFix(f)}>
                     <span className="zt">
-                      <span className="flex flex-wrap items-center gap-x-2"><b>{f.name}</b>{!f.is_active && <span className="schild">pausiert</span>}</span>
+                      <span className="flex flex-wrap items-center gap-x-2"><b>{f.name}</b>{f.is_subscription && <span className="schild">Abo</span>}{!f.is_active && <span className="schild">pausiert</span>}</span>
                       <small>{f.topf} · {HAEUFIGKEIT_TEXT[f.frequency]}{f.is_active ? ` · nächste ${kurzDatum(f.naechste)}` : ""}</small>
                     </span>
                     <span className="zahl"><b>{geld(f.amount)}</b>{f.frequency !== "monthly" && <small>{geld(f.monatlich)} pro Monat</small>}</span>
@@ -102,7 +110,8 @@ export function Fixkosten() {
   );
 }
 
-function FixFormular({ f, vertraege, schliessen }: { f: Fix | null; vertraege: Vertrag[]; schliessen: () => void }) {
+/** «abo»: aus dem Reiter «Abos», eine neue Fixkost ist dann schon als Abo eingeschaltet */
+export function FixFormular({ f, vertraege, abo = false, schliessen }: { f: Fix | null; vertraege: Vertrag[]; abo?: boolean; schliessen: () => void }) {
   const { household } = useHaushalt();
   const aktion = useAktion();
   const [name, setName] = useState(f?.name ?? "");
@@ -113,20 +122,21 @@ function FixFormular({ f, vertraege, schliessen }: { f: Fix | null; vertraege: V
   const [betrag, setBetrag] = useState(f ? String(Number(f.amount)) : "");
   const [haeufigkeit, setHaeufigkeit] = useState<Haeufigkeit>(f?.frequency ?? "monthly");
   const [faellig, setFaellig] = useState(f?.next_due_date ?? heute());
-  const [klasse, setKlasse] = useState<"need" | "want" | "saving">(f?.spending_class ?? "need");
+  const [klasse, setKlasse] = useState<"need" | "want" | "saving">(f?.spending_class ?? (abo ? "want" : "need"));
   const [vertrag, setVertrag] = useState<string | null>(f?.contract_id ?? null);
   const [aktiv, setAktiv] = useState(f?.is_active ?? true);
+  const [istAbo, setIstAbo] = useState(f?.is_subscription ?? abo);
   const [busy, setBusy] = useState(false);
   const speichern = async () => {
     setBusy(true);
     const ok = await aktion(async () => fixkostSpeichern(await db(), {
-      id: f?.id, household, name, bereich, kategorie, topf: topf ?? "", zahltVon, betrag: zahl(betrag), haeufigkeit, faellig, klasse, vertrag, aktiv }), "Fixkost gespeichert");
+      id: f?.id, household, name, bereich, kategorie, topf: topf ?? "", zahltVon, betrag: zahl(betrag), haeufigkeit, faellig, klasse, vertrag, aktiv, abo: istAbo }), abo ? "Abo gespeichert" : "Fixkost gespeichert");
     setBusy(false);
     if (ok) schliessen();
   };
   return (
     <div className="grid gap-6">
-      <Feld label="Name"><input className="input" value={name} placeholder="Miete" onChange={(e) => setName(e.target.value)} /></Feld>
+      <Feld label="Name"><input className="input" value={name} placeholder={abo ? "Streaming" : "Miete"} onChange={(e) => setName(e.target.value)} /></Feld>
       <div className="paar">
         <Feld label="Betrag (CHF)"><input className="input mono" inputMode="decimal" value={betrag} placeholder="0.00" onChange={(e) => setBetrag(e.target.value)} /></Feld>
         <Feld label="Nächste Zahlung"><input className="input" type="date" value={faellig} onChange={(e) => setFaellig(e.target.value)} /></Feld>
@@ -149,10 +159,13 @@ function FixFormular({ f, vertraege, schliessen }: { f: Fix | null; vertraege: V
           </select>
         </Feld>
       )}
-      <Haken label="Aktiv" wert={aktiv} onChange={setAktiv} hinweis="Pausierte Fixkosten zählen nicht in der Monatssumme." />
+      <div className="grid gap-2">
+        <Haken label="Ist ein Abo" wert={istAbo} onChange={setIstAbo} hinweis="Steht dann auch unter «Abos», mit den Kosten im Jahr." />
+        <Haken label="Aktiv" wert={aktiv} onChange={setAktiv} hinweis="Pausierte Fixkosten zählen nicht in der Monatssumme." />
+      </div>
       <button className="btn btn-primary btn-big" disabled={busy || !name.trim() || !betrag.trim()} onClick={speichern}>Speichern</button>
       {f && f.is_active && <FixBuchen f={f} schliessen={schliessen} />}
-      {f && <LoeschKnopf text="Fixkost löschen" folge="Schon gebuchte Belege bleiben." onJa={async () => { if (await aktion(async () => fixkostLoeschen(await db(), f.id), "Fixkost gelöscht")) schliessen(); }} />}
+      {f && <LoeschKnopf text={abo ? "Abo löschen" : "Fixkost löschen"} folge="Schon gebuchte Belege bleiben." onJa={async () => { if (await aktion(async () => fixkostLoeschen(await db(), f.id), abo ? "Abo gelöscht" : "Fixkost gelöscht")) schliessen(); }} />}
     </div>
   );
 }

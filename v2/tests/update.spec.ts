@@ -21,9 +21,11 @@ async function alteFassung(browser: Browser, commit: string): Promise<Page> {
   return ctx.newPage();
 }
 
+/** Ab jetzt liefert der Server den aktuellen Build. Fehler zählen erst ab hier: Alte Fassungen meldeten beim ersten Start noch «ErrnoError». */
+function aktuelleFassung(page: Page) { ordner = AKTUELL; return fehlerSammeln(page); }
+
 test("Update M1 auf aktuell: Daten bleiben, Belege und Ausgleich funktionieren", async ({ browser }) => {
   const page = await alteFassung(browser, M1);
-  const fehler = fehlerSammeln(page);
 
   // Alte Fassung: Haushalt einrichten und ein Kind mit eigenem Topf erfassen
   await einrichten(page, URL_APP);
@@ -36,7 +38,7 @@ test("Update M1 auf aktuell: Daten bleiben, Belege und Ausgleich funktionieren",
   await page.waitForTimeout(2000);   // M1 schreibt nach dem Speichern noch im Hintergrund in IndexedDB
 
   // Aktueller Build unter derselben Adresse: die Datenbank wird beim Start auf den neuen Stand gebracht
-  ordner = AKTUELL;
+  const fehler = aktuelleFassung(page);
   await page.goto(URL_APP);
   await page.reload();
   await expect(page.getByRole("link", { name: "Mehr", exact: true })).toBeVisible({ timeout: 30_000 });
@@ -74,7 +76,7 @@ test("Update M2 auf aktuell: Belege und Saldo bleiben, Scanner geht", async ({ b
   await expect(page.getByRole("status")).toHaveText("Gespeichert", { timeout: 15_000 });
   await expect(page.getByLabel("Beleg aus Datei")).toHaveCount(0);   // M2 hat noch keinen Scanner
 
-  ordner = AKTUELL;
+  const fehler = aktuelleFassung(page);
   await page.goto(URL_APP + "#/ausgleich");
   await page.reload();
   await expect(page.getByTestId("saldo-betrag")).toHaveText("CHF 25.00", { timeout: 30_000 });
@@ -82,13 +84,13 @@ test("Update M2 auf aktuell: Belege und Saldo bleiben, Scanner geht", async ({ b
   await expect(page.getByRole("link", { name: /Migros/ })).toContainText("50.00");
   await page.getByRole("link", { name: "Erfassen", exact: true }).click();
   await expect(page.getByLabel("Beleg aus Datei")).toHaveCount(1);
+  expect(fehler()).toEqual([]);
   await page.context().close();
 });
 
 // Produkt und Kürzel aus einem KI-Scan bleiben; neue Scans legen Artikel mit Packung an
 test("Update M3 auf aktuell: Produkte und Kürzel bleiben, Preise pro kg ab dem nächsten Scan", async ({ browser }) => {
   const page = await alteFassung(browser, M3);
-  const fehler = fehlerSammeln(page);
   await claudeNachstellen(page, [kaffeeBeleg(vorTagen(40), 12.9), kaffeeBeleg(vorTagen(5), 14.47)]);
   const bild = readFileSync(new URL("./fixtures/beleg-kamera.mjpeg", import.meta.url));
   const scannen = async () => {
@@ -102,7 +104,7 @@ test("Update M3 auf aktuell: Produkte und Kürzel bleiben, Preise pro kg ab dem 
   await page.getByRole("button", { name: /^Bestätigen/ }).click();
   await expect(page.getByRole("status")).toHaveText("Beleg gespeichert", { timeout: 15_000 });
 
-  ordner = AKTUELL;
+  const fehler = aktuelleFassung(page);
   await page.goto(URL_APP + "#/preise");
   await page.reload();
   const kaffee = page.getByRole("list", { name: "Produkte" }).getByRole("listitem", { name: "Kaffeebohnen" });
@@ -123,7 +125,7 @@ test("Update M3 auf aktuell: Produkte und Kürzel bleiben, Preise pro kg ab dem 
 // Von der Fassung mit Budget und Fixkosten (Oktober 2026): alles bleibt, neu sind das Aussehen und die Einkaufsliste
 test("Update M5 auf aktuell: Beleg, Budget und Fixkost bleiben", async ({ browser }) => {
   const page = await alteFassung(browser, M5);
-  const fehler = fehlerSammeln(page), dialog = page.getByRole("dialog"), meldung = page.getByRole("status");
+  const dialog = page.getByRole("dialog"), meldung = page.getByRole("status");
   await einrichten(page, URL_APP);
   await page.getByRole("link", { name: "Erfassen", exact: true }).click();
   await page.getByLabel("Betrag", { exact: true }).fill("37.18");
@@ -147,7 +149,7 @@ test("Update M5 auf aktuell: Beleg, Budget und Fixkost bleiben", async ({ browse
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(meldung).toHaveText("Fixkost gespeichert", { timeout: 15_000 });
 
-  ordner = AKTUELL;
+  const fehler = aktuelleFassung(page);
   await page.goto(URL_APP + "#/ausgleich");
   await page.reload();
   await expect(page.getByTestId("saldo-betrag")).toHaveText("CHF 18.59", { timeout: 30_000 });

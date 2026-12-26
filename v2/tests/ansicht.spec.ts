@@ -5,18 +5,20 @@ import { einrichten, erfassen, gruppe, speichern } from "./hilfe";
 // Jede Seite mit erfundenen Daten, hell und dunkel, am schmalen Handy und am Laptop: Barrierefreiheit (axe), nichts ragt
 // über den Rand, jeder Knopf ist gross genug für den Daumen (44 Pixel), keine Schrift unter 14 Pixel.
 test.describe.configure({ mode: "parallel" });
-const SEITEN = ["", "belege", "erfassen", "scan", "einkauf", "ausgleich", "mehr", "budget", "budget/fixkosten", "budget/sparziele", "budget/dauerauftraege", "budget/analyse",
+const SEITEN = ["", "belege", "erfassen", "scan", "einkauf", "ausgleich", "mehr", "budget", "budget/fixkosten", "budget/abos", "budget/sparziele", "budget/dauerauftraege", "budget/analyse",
   "preise", "konten", "kategorien", "personen", "einstellungen"];
 
 /** Was an der offenen Ansicht nicht stimmt, als lesbare Liste */
 async function maengel(page: Page, wo: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
-  const masse = await page.evaluate(() => {
+  const masse = await page.evaluate((breite) => {
     const sichtbar = (e: Element) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !e.closest(".unsichtbar, .sprung");
     const name = (e: Element) => (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 40);
     const ansicht = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
     const r: string[] = [];
-    if (document.documentElement.scrollWidth > innerWidth) r.push(`${document.documentElement.scrollWidth - innerWidth} Pixel über dem Rand`);
+    // Am Handy wächst innerWidth mit, wenn etwas herausragt: darum zählt die Breite des Geräts
+    const zuBreit = Math.max(document.documentElement.scrollWidth, innerWidth) - breite;
+    if (zuBreit > 0) r.push(`${zuBreit} Pixel über dem Rand`);
     for (const e of ansicht.querySelectorAll("a[href], button, input, select, textarea")) {
       if (!sichtbar(e) || e.matches("p a, small a")) continue;   // Links mitten im Text dürfen so hoch wie die Zeile sein
       const k = (e.closest("label") ?? e).getBoundingClientRect();
@@ -28,7 +30,7 @@ async function maengel(page: Page, wo: string) {
       if (text.currentNode.textContent!.trim() && !e.closest("svg, script, style") && sichtbar(e) && parseFloat(getComputedStyle(e).fontSize) < 14) r.push(`Schrift unter 14: ${name(e)}`);
     }
     return [...new Set(r)];
-  });
+  }, page.viewportSize()!.width);
   return [...violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), ...masse].map((m) => `${wo}: ${m}`);
 }
 
@@ -49,6 +51,11 @@ for (const [name, schema, breite, hoehe] of [["hell am schmalen Handy", "light",
     const dialog = page.getByRole("dialog"), feld = page.getByLabel("Was fehlt?");
     await page.goto("./#/einkauf");
     alle.push(...await maengel(page, "leere Einkaufsliste"));
+    await page.evaluate(() => localStorage.setItem("viatempo.einkauf", JSON.stringify({ v: 1, von: "Kochbuch", zeit: "", zeilen: ["Champignons (400 g)", "Salz", "Lasagneblätter (250 g)", "Milch (5 dl)", "Butter (50 g)"] })));
+    await page.goto("./#/");
+    await page.goto("./#/einkauf");
+    alle.push(...await maengel(page, "Zettel aus dem Kochbuch"));
+    await page.getByRole("button", { name: "Verwerfen" }).click();
     for (const was of ["Brot", "Butter für die Spitzbuben, falls die Aktion noch läuft, sonst Margarine"]) { await feld.fill(was); await feld.press("Enter"); await expect(page.getByRole("checkbox", { name: was })).toBeVisible(); }
     await page.getByRole("button", { name: "Brot ändern" }).click();
     alle.push(...await maengel(page, "Eintrag ändern"));
@@ -60,13 +67,34 @@ for (const [name, schema, breite, hoehe] of [["hell am schmalen Handy", "light",
     await dialog.getByLabel("Pro Monat (CHF)").fill("900");
     alle.push(...await maengel(page, "Neues Budget"));
     await dialog.getByRole("button", { name: "Speichern" }).click();
-    await expect(page.getByRole("listitem", { name: "Alles Noah" })).toBeVisible({ timeout: 15_000 });
+    const zeile = page.getByRole("listitem", { name: "Alles Noah" });
+    await expect(zeile).toBeVisible({ timeout: 15_000 });
+    await zeile.getByRole("button").click();
+    await expect(dialog.getByRole("heading", { name: "Am meisten gekostet" })).toBeVisible();
+    alle.push(...await maengel(page, "Budget im Einzelnen"));
+    await page.keyboard.press("Escape");
+    await page.goto("./#/budget/abos");
+    alle.push(...await maengel(page, "leere Abos"));
+    await page.getByRole("button", { name: "Abo", exact: true }).click();
+    await dialog.getByLabel("Name", { exact: true }).fill("Streaming");
+    await dialog.getByLabel("Betrag (CHF)").fill("18.90");
+    await dialog.getByRole("button", { name: "Gemeinsam Leben" }).click();
+    await dialog.getByLabel("Lebensbereich").selectOption({ label: "Freizeit" });
+    alle.push(...await maengel(page, "Neues Abo"));
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByRole("listitem", { name: "Streaming" })).toBeVisible({ timeout: 15_000 });
 
     for (const seite of SEITEN) {
       await page.goto(`./#/${seite}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator(".skelett-gruppe")).toHaveCount(0);
       alle.push(...await maengel(page, `#/${seite}`));
+      if (seite === "budget/analyse") {
+        // Mit eigenen Werten kommen die Vergleichslinie, die Legende und der Knopf zurück dazu
+        await page.getByLabel("Geld heute (CHF)", { exact: true }).fill("1200");
+        await expect(page.getByText("mit deinen Werten")).toBeVisible();
+        alle.push(...await maengel(page, "Wie lange reicht das Geld"));
+      }
     }
     await page.goto("./#/belege");
     await page.getByRole("list").getByRole("link", { name: /Migros/ }).first().click();

@@ -49,21 +49,21 @@ export const budgetLoeschen = (d: Queryable, id: string) => d.query(`delete from
 // ---------- Fixkosten und Verträge ----------
 export interface FixkostenEingabe {
   id?: string; household: string; name: string; bereich: string; kategorie: string | null; topf: string; zahltVon: string | null; betrag: number;
-  haeufigkeit: Haeufigkeit; faellig: string; klasse: "need" | "want" | "saving"; vertrag: string | null; aktiv: boolean;
+  haeufigkeit: Haeufigkeit; faellig: string; klasse: "need" | "want" | "saving"; vertrag: string | null; aktiv: boolean; abo: boolean;
 }
 export async function fixkostSpeichern(d: Queryable, f: FixkostenEingabe): Promise<string> {
   const name = text(f.name, "einen Namen");
   if (!f.bereich) throw new Error("Bitte einen Lebensbereich wählen.");
   if (!f.topf) throw new Error("Bitte wählen, in welchen Topf die Fixkost gehört.");
-  const vals = [name, f.bereich, f.kategorie, f.vertrag, f.topf, f.zahltVon, betrag(f.betrag, "Betrag"), f.haeufigkeit, f.faellig, f.klasse, f.aktiv];
+  const vals = [name, f.bereich, f.kategorie, f.vertrag, f.topf, f.zahltVon, betrag(f.betrag, "Betrag"), f.haeufigkeit, f.faellig, f.klasse, f.aktiv, f.abo];
   if (f.id) {
     await d.query(`update fixed_cost set name = $2, life_area_id = $3, category_id = $4, contract_id = $5, cost_account_id = $6, pay_from_account_id = $7,
-                     amount = $8, frequency = $9, next_due_date = $10, spending_class = $11, is_active = $12 where id = $1`, [f.id, ...vals]);
+                     amount = $8, frequency = $9, next_due_date = $10, spending_class = $11, is_active = $12, is_subscription = $13 where id = $1`, [f.id, ...vals]);
     return f.id;
   }
   const id = uuid7();
-  await d.query(`insert into fixed_cost (id, household_id, name, life_area_id, category_id, contract_id, cost_account_id, pay_from_account_id, amount, frequency, next_due_date, spending_class, is_active)
-                 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`, [id, f.household, ...vals]);
+  await d.query(`insert into fixed_cost (id, household_id, name, life_area_id, category_id, contract_id, cost_account_id, pay_from_account_id, amount, frequency, next_due_date, spending_class, is_active, is_subscription)
+                 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`, [id, f.household, ...vals]);
   return id;
 }
 export const fixkostLoeschen = (d: Queryable, id: string) => d.query(`delete from fixed_cost where id = $1`, [id]);

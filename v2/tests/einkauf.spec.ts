@@ -107,3 +107,28 @@ test("Teilen: die offenen Einträge als Text", async ({ page }) => {
   await page.getByRole("button", { name: "Als Text teilen" }).click();
   expect(await page.evaluate(() => (window as { geteilt?: string }).geteilt)).toBe("- Brot\n- Milch");
 });
+
+test("Zettel aus dem Kochbuch: übernehmen oder verwerfen", async ({ page }) => {
+  const fehler = fehlerSammeln(page), karte = page.getByRole("region", { name: "Zettel aus einer anderen App" });
+  // So legt ihn das Kochbuch ab, bevor es die Liste öffnet
+  const ablegen = (zettel: string[]) => page.evaluate((zeilen) => localStorage.setItem("viatempo.einkauf", JSON.stringify({ v: 1, von: "Kochbuch", zeit: new Date().toISOString(), zeilen })), zettel);
+  await einrichten(page);
+  await ablegen(["Champignons (400 g)", "Salz", "Lasagneblätter (250 g)", "Milch (5 dl)", "Butter (50 g)"]);
+  await page.goto("./#/einkauf");
+  await expect(karte.getByRole("heading", { name: "Aus dem Kochbuch" })).toBeVisible();
+  await expect(karte).toContainText("Champignons (400 g), Salz, Lasagneblätter (250 g), Milch (5 dl) und 1 mehr");
+  await karte.getByRole("button", { name: "5 Einträge übernehmen" }).click();
+  await expect(page.getByRole("status")).toHaveText("5 neue Einträge auf der Liste");
+  const alle = ["Champignons (400 g)", "Salz", "Lasagneblätter (250 g)", "Milch (5 dl)", "Butter (50 g)"];
+  await expect(zeilen(page, "Offen")).toHaveText(alle);
+  await expect(karte).toHaveCount(0);
+
+  await ablegen(["Zimt"]);
+  await page.reload();
+  await expect(karte.getByRole("button", { name: "1 Eintrag übernehmen" })).toBeVisible({ timeout: 30_000 });
+  await karte.getByRole("button", { name: "Verwerfen" }).click();
+  await expect(karte).toHaveCount(0);
+  await expect(zeilen(page, "Offen")).toHaveText(alle);
+  expect(await page.evaluate(() => localStorage.getItem("viatempo.einkauf"))).toBeNull();
+  expect(fehler()).toEqual([]);
+});
