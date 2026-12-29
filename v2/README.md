@@ -103,6 +103,14 @@ Alles unter **Mehr → Budget und Planung** (Reiter):
 - **Bekannte Produkte:** «Auf die Einkaufsliste» beim Produkt und beim Preis prüfen; die Liste zeigt den günstigsten Laden, sobald Preise aus zwei Läden da sind.
 - **Übersicht:** was noch fehlt. Am Handy führt langes Drücken auf das App-Symbol direkt zur Liste.
 
+## To-do-Liste (M7)
+
+- **Eintippen:** Enter setzt die Aufgabe auf die Liste, ein Datum («Bis wann») ist freiwillig. Nichts steht doppelt darauf; ein abgehakter Text kommt wieder als offen zurück.
+- **Ordnung:** zuerst Aufgaben mit Datum, die früheste oben, mit «fällig seit …», «heute», «morgen» oder «bis …»; dann die übrigen, die neueste oben. Abhaken wie bei der Einkaufsliste, «Erledigt» lässt sich aufräumen.
+- **Für beide:** über den Abgleich gemeinsam; solange die Liste offen ist, schaut sie alle 20 Sekunden nach.
+- **Feste Adresse:** `…/neu/#/todo`. Die Wand der Garderobe (Raspberry Pi am Schrank) öffnet `…/neu/#/todo/wand`, dort führt «Zurück zur Wand» wieder hin. Die Einträge bleiben in dieser App, die Garderobe liest sie nicht.
+- **Übersicht:** was offen und was fällig ist. Unter «Mehr», Gruppe «Im Alltag».
+
 ## Architektur
 
 ```
@@ -126,7 +134,7 @@ Browser (Handy)                              Supabase (eigenes Projekt)
   - Die offene Einkaufsliste holt nur ihre zwei Tabellen (`sync([…])`), der nächste ganze Abgleich holt den Rest.
 - **Abgeleitete Tabellen** (Anteile, Zahlungsanteile, Preisbeobachtungen) werden nicht synchronisiert. Jedes Handy berechnet sie nach dem Abgleich selbst (`sync_after_pull`).
 - **Aktualisierung der Oberfläche** (`src/db/client.ts`): Jede lokale Änderung schreibt in `_outbox`, jeder Abgleich meldet sich. Auf dieses eine Signal laden die Abfragen der Seiten neu. Das ist rund zehnmal schneller als eine Live-Abfrage pro Komponente.
-- **Datenbank-Versionen** (`src/db/migrations.ts`): Beim Start spielt die App fehlende Versionen ein (v1 = M1 … v6 = Einkaufsliste). Vorhandene Daten bleiben erhalten.
+- **Datenbank-Versionen** (`src/db/migrations.ts`): Beim Start spielt die App fehlende Versionen ein (v1 = M1 … v6 = Einkaufsliste, v7 = To-do-Liste). Vorhandene Daten bleiben erhalten.
 - **Sicher speichern** (`src/db/worker.ts`): Abfragen warten nicht auf IndexedDB (sonst wäre jede rund 0,3 s langsamer). Nach jeder Benutzeraktion schreibt die App aber alles fest; erst dann erscheint «Gespeichert». Geht die App in den Hintergrund, schreibt sie ebenfalls.
 - **Scanner** (`src/scan/`): `ki.ts` ruft die Claude-API direkt vom Handy auf (offizielles SDK, Structured Outputs nach `docs/scanner/receipt_extraction.schema.json`, Systemprompt `docs/scanner/system_prompt_beleg.md`, eine Reparatur-Runde bei falschen Summen). `pruefen.ts` prüft deterministisch, `entwurf.ts` baut den Prüf-Dialog und lernt beim Speichern (`produkt_sichern`, `confirm_alias`). `ocr.ts` lädt bei Bedarf `../ocr/` und `../bon.js` der alten App. Fotos liegen in IndexedDB (`dateien.ts`), in der Datenbank steht nur der Verweis (`attachment`).
 - **Server-Stand** (`app_schema_version()`): Vor dem Abgleich prüft die App, ob die Datenbank auf Supabase mindestens ihren Stand hat. Fehlt eine Migration, sendet sie nichts und nennt die Dateien, die auszuführen sind.
@@ -152,7 +160,7 @@ Browser (Handy)                              Supabase (eigenes Projekt)
 ## Supabase einrichten (einmalig, ca. 10 Minuten)
 
 1. Auf [supabase.com](https://supabase.com) ein Konto anlegen und ein **neues Projekt** erstellen. Den kostenlosen Plan wählen, als Region eine möglichst nahe (z. B. Zürich oder Frankfurt). Das Datenbank-Passwort gut aufbewahren.
-2. **SQL Editor** → «New query» → den Inhalt von `supabase/migrations/20261014000000_m1_fundament.sql` einfügen → **Run**. Danach genauso `…_m2_belege.sql`, `…_m3_scanner.sql`, `…_m4_produkte.sql`, `…_m5_budget.sql` und `…_m6_einkaufsliste.sql`, in dieser Reihenfolge.
+2. **SQL Editor** → «New query» → den Inhalt von `supabase/migrations/20261014000000_m1_fundament.sql` einfügen → **Run**. Danach genauso `…_m2_belege.sql`, `…_m3_scanner.sql`, `…_m4_produkte.sql`, `…_m5_budget.sql`, `…_m6_einkaufsliste.sql` und `…_m7_todo.sql`, in dieser Reihenfolge.
    - Wer schon eingerichtet hat, führt nur die noch fehlenden Dateien aus. Fehlt eine, sagt die App beim Abgleich, welche.
 3. **Authentication → Email Templates:**
    - In den Vorlagen **«Confirm signup»** und **«Magic Link»** den Code einfügen, z. B. `<p>Dein Code: <b>{{ .Token }}</b></p>`.
@@ -184,4 +192,4 @@ Mit lokalem PostgreSQL und PostgREST (`POSTGREST_BIN=/pfad/postgrest`) laufen zu
 
 Beides läuft bei jedem Pull Request auf GitHub (`.github/workflows/haushalt.yml`), auch ohne PostgREST auf dem eigenen Rechner.
 
-Weitere Browser-Tests: `ansicht.spec.ts` (jede Seite in Hell und Dunkel: axe, Knopfgrössen, Rand), `einkauf.spec.ts` (Einkaufsliste, auch mit Tastatur und ohne Netz), `m3.spec.ts` (Scanner mit simulierter Claude-API und echter Offline-Erkennung), `kamera.spec.ts` (Dokumentscanner mit künstlicher Kamera), `m4.spec.ts` (Strichcode mit künstlicher Kamera, simuliertes OpenFoodFacts, Regalpreis, Alarm), `m5.spec.ts` (Budget, Fixkost, Dauerauftrag, Übersicht), `planung.spec.ts` (Ampel und Einzelheiten der Budgets, Abos, wie lange das Geld reicht), `pages.spec.ts` (Aufbau wie GitHub Pages, Texterkennung offline), `update.spec.ts` (Update von M1, M2 und M3 mit vorhandenen Daten).
+Weitere Browser-Tests: `ansicht.spec.ts` (jede Seite in Hell und Dunkel: axe, Knopfgrössen, Rand), `einkauf.spec.ts` (Einkaufsliste, auch mit Tastatur und ohne Netz), `todo.spec.ts` (To-do-Liste, auch an der Wand mit 800 × 480), `m3.spec.ts` (Scanner mit simulierter Claude-API und echter Offline-Erkennung), `kamera.spec.ts` (Dokumentscanner mit künstlicher Kamera), `m4.spec.ts` (Strichcode mit künstlicher Kamera, simuliertes OpenFoodFacts, Regalpreis, Alarm), `m5.spec.ts` (Budget, Fixkost, Dauerauftrag, Übersicht), `planung.spec.ts` (Ampel und Einzelheiten der Budgets, Abos, wie lange das Geld reicht), `pages.spec.ts` (Aufbau wie GitHub Pages, Texterkennung offline), `update.spec.ts` (Update von M1, M2, M3, M5 und M6 mit vorhandenen Daten).

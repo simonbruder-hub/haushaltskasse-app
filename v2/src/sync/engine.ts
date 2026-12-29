@@ -17,6 +17,10 @@ export interface SyncTable { ord: number; name: string; pk: string }
 export interface SyncResult { pushed: number; pulled: number; deleted: number; error?: string }
 
 const BATCH = 200;
+
+/** Datenbank-Versionen, die nur neue, eigenständige Tabellen bringen. Fehlt eine davon auf dem Server, gleicht die App
+ *  alles andere weiter ab; diese Tabellen bleiben auf dem Gerät (ihre Outbox bleibt stehen), bis die Datei eingespielt ist. */
+export const NUR_NEUE_TABELLEN: Record<number, string[]> = { 7: ["todo_item"] };
 const OVERLAP_MS = 30 * 1000;   // Überlappung gegen Transaktionen, die mit älterem Zeitstempel später sichtbar werden
 
 export class SyncEngine {
@@ -25,6 +29,7 @@ export class SyncEngine {
   private running: Promise<SyncResult> | null = null;
   private nurTeil = false;   // der laufende Abgleich holt nur einzelne Tabellen
   private serverGeprueft = false;
+  private fehlt = new Set<string>();   // Tabellen, die der Server noch nicht kennt
 
   constructor(private db: Db, private remote: Remote) {}
 
@@ -83,8 +88,12 @@ export class SyncEngine {
     } catch (e) {
       if (!/app_schema_version/i.test(e instanceof Error ? e.message : String(e))) throw e;   // z. B. kein Netz
     }
-    if (server < lokal) throw new Error(`SERVER_VERALTET: Server auf Stand ${server}, App auf Stand ${lokal}`);
-    this.serverGeprueft = true;
+    const fehlend = Array.from({ length: Math.max(0, lokal - server) }, (_, i) => server + 1 + i);
+    if (fehlend.some((v) => !NUR_NEUE_TABELLEN[v])) throw new Error(`SERVER_VERALTET: Server auf Stand ${server}, App auf Stand ${lokal}`);
+    this.fehlt = new Set(fehlend.flatMap((v) => NUR_NEUE_TABELLEN[v]));
+    const stand = fehlend.length ? `${server}/${lokal}` : "";
+    if (((await this.getState("server_stand")) ?? "") !== stand) await this.setState("server_stand", stand);
+    this.serverGeprueft = !fehlend.length;   // sonst bei jedem Lauf neu fragen: die Datei kann inzwischen eingespielt sein
   }
 
   // ---------- Push ----------
@@ -93,7 +102,7 @@ export class SyncEngine {
       `select table_name, row_id::text, op, seq::int from _outbox order by seq`);
     if (!entries.length) return 0;
     let count = 0;
-    const ordered = [...this.tables];
+    const ordered = this.tables.filter((t) => !this.fehlt.has(t.name));
     // Upserts: Eltern vor Kindern
     for (const t of ordered) {
       const mine = entries.filter((e) => e.table_name === t.name && e.op === "upsert");
@@ -139,7 +148,7 @@ export class SyncEngine {
     const geholt = new Map<string, number>();   // Zeilen dieses Laufs mit ihrem Zeitstempel
     const changed: Record<string, string[]> = {};
     const merke = (table: string, ids: string[]) => { if (ids.length) (changed[table] ??= []).push(...ids); };
-    const tabellen = this.tables.filter((t) => !nur || nur.includes(t.name));
+    const tabellen = this.tables.filter((t) => (!nur || nur.includes(t.name)) && !this.fehlt.has(t.name));
     for (const t of tabellen) {
       const cursorRaw = await this.getState(`cursor:${t.name}`);
       let after: { ts: string; id: string } | null = cursorRaw

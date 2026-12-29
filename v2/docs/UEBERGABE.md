@@ -1,16 +1,16 @@
-# Übergabe · Stand 24. Dezember 2026
+# Übergabe · Stand 29. Dezember 2026
 
 Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der neuen App «Haushalt», wie wir arbeiten, was beim Bauen schon schiefging und was als Nächstes ansteht.
 
 ## 1. Stand
 
 - **Veröffentlicht:** https://simonbruder-hub.github.io/haushaltskasse-app/neu/ (Branch `main`, GitHub Pages).
-- **Fertig:** M1 Fundament, M2 Belege und Ausgleich, M3 Beleg-Scanner (mit Live-Dokumentscanner, ähnlichen Kürzeln, Kosten pro Scan), M4 Produkte und Preise, M5 Budget und Konten, Einkaufsliste (Datenbank-Version 6). Was die Module können, steht in `v2/README.md`.
+- **Fertig:** M1 Fundament, M2 Belege und Ausgleich, M3 Beleg-Scanner (mit Live-Dokumentscanner, ähnlichen Kürzeln, Kosten pro Scan), M4 Produkte und Preise, M5 Budget und Konten, Einkaufsliste (Datenbank-Version 6), To-do-Liste (Datenbank-Version 7, 29.12.2026, für das Wand-Display der Garderobe). Was die Module können, steht in `v2/README.md`.
 - **Ausbau in drei Schritten (OK von Simon am 24.12.2026):** 1. Fehler und Aussehen wie ViaTempo (gemacht), 2. Einkaufsliste von Hand, für beide gemeinsam (gemacht), 3. Budget mit Soll, Ist, Rest, Ampel, Diagrammen und Abo-Tracker (gebaut, Pull Request 4 wartet auf Simons OK).
 - **Bewusst nicht gebaut:** der Rest von M6 (QR-Rechnungen, Garantien) und M7 (Übernahme alter Daten). Simon will zuerst eine laufende App; beides ist optional (siehe §6). Nur auf Wunsch angehen.
 - **Nutzung:** Zurzeit nur Simon, auf seinem Handy. Die zweite Person ist angelegt; er erfasst auch Belege, die sie bezahlt hat. Alles ist für zwei Geräte und später ein gemeinsames Konto vorbereitet.
 - **Offen bei Simon:**
-  - Supabase (Entscheid 05.11.2026): gemeinsames Projekt mit Taktwerk, eine Anmeldung für beide Apps. Auf der Website verbindet sich die App von selbst damit (`src/lib/supabase.ts`, `GEMEINSAM`); lokal und in den Tests bleibt sie ohne Verbindung. Einrichtung (nur eure Adressen, Migrationen bis `…_m6_einkaufsliste.sql`) im Repo `apps`, `konten/README.md`. Das bisherige Haushalt-Projekt hatte keine echten Daten und wird danach gelöscht.
+  - Supabase (Entscheid 05.11.2026): gemeinsames Projekt mit Taktwerk, eine Anmeldung für beide Apps. Auf der Website verbindet sich die App von selbst damit (`src/lib/supabase.ts`, `GEMEINSAM`); lokal und in den Tests bleibt sie ohne Verbindung. Einrichtung (nur eure Adressen, Migrationen bis `…_m7_todo.sql`) im Repo `apps`, `konten/README.md`. Das bisherige Haushalt-Projekt hatte keine echten Daten und wird danach gelöscht.
   - Ob er einen Anthropic-API-Schlüssel für die KI-Erkennung eingetragen hat, wissen wir auch nicht.
 - **Alte App «Kasse unterwegs»:** liegt im Wurzelordner des Repositorys und bleibt in Gebrauch. Die neue App lädt von dort `ocr/` (Tesseract) und `bon.js` für die Offline-Texterkennung.
 
@@ -18,7 +18,7 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 
 | Bereich | Dateien |
 |---|---|
-| Datenbank | `db/schema.sql` (M1, nie ändern), `db/m2.sql` … `db/m6.sql` (gemeinsam), `db/client*.sql` (nur Browser), `db/server*.sql` (nur Supabase), `src/db/migrations.ts` |
+| Datenbank | `db/schema.sql` (M1, nie ändern), `db/m2.sql` … `db/m7.sql` (gemeinsam), `db/client*.sql` (nur Browser), `db/server*.sql` (nur Supabase), `src/db/migrations.ts` |
 | Supabase | `supabase/migrations/*.sql`, erzeugt mit `npm run migration` aus `scripts/migration.mjs` |
 | Abgleich | `src/sync/engine.ts`, `src/sync/remote-supabase.ts`, `src/lib/sync.ts` |
 | Abfragen und Speichern | `src/db/client.ts` (`useQuery`, `useLiveQuery`, `sichern`), `src/db/worker.ts`, `src/db/speicher.ts` |
@@ -26,6 +26,7 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 | Scanner | `src/scan/` (`ki.ts`, `schema.ts`, `pruefen.ts`, `entwurf.ts`, `ocr.ts`, `bild.ts`, `dateien.ts`, `einstellung.ts`), Prompt und Schema in `docs/scanner/` |
 | Dokumentscanner | `src/scan/dokument/` (`bild.js` aus der alten App, `kanten.worker.ts`, `Kamera.tsx`, `Zuschneiden.tsx`, `seite.ts`) |
 | Einkaufsliste | `db/m6.sql`, `src/lib/einkauf.ts`, `src/pages/Einkauf.tsx` (auch Karte der Übersicht und Knopf beim Produkt), kleiner Abgleich `listeAbgleichen()` in `src/lib/sync.ts` |
+| To-do-Liste | `db/m7.sql` (Tabelle `todo_item`), `src/lib/todo.ts`, `src/pages/ToDo.tsx` (Seite `#/todo`, Karte der Übersicht, Eintrag unter «Mehr»). Feste Adresse für die Wand der Garderobe: `#/todo/wand` zeigt zusätzlich «Zurück zur Wand» (`WAND_ADRESSE`). Abhaken und Gleiten teilt sie mit der Einkaufsliste (`useAbhaken`, `useGleiten` aus `Einkauf.tsx`) |
 | Budget und Planung | `db/m5.sql`, `src/lib/budget.ts` (speichern), `src/lib/auswertung.ts` (Abfragen, nur lesend), `src/lib/planung.ts` (Ampel und «wie lange reicht das Geld», ohne Datenbank), `src/budget/` (Budgets, Fixkosten, Abos, Sparziele, Dauerauftraege, Auswertung mit Analyse und Reichweite, bausteine), Seite `src/pages/Budget.tsx` (Route `#/budget/<reiter>`) |
 | Diagramme | `src/ui/Diagramme.tsx` (Soll gegen Ist, Rangliste, Säulen, Kurve, Regler, Monat wählen), `src/styles/diagramme.css`. Keine Bibliothek, alles auch mit der Tastatur |
 | Produkte und Preise | `db/m4.sql`, `src/produkte/` (`strichcode.ts`, `EanScanner.tsx`, `off.ts`, `menge.ts`, `ean.ts`), `src/lib/preise.ts`, `src/ui/Preise.tsx` |
@@ -91,6 +92,7 @@ Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build
   - Text-Locators matchen Teiltexte: lieber Überschriften oder Rollen prüfen.
 - **Nach asynchronem Speichern** nur weiterleiten, wenn man noch auf der Seite ist (`location.hash` prüfen).
 - **Supabase-Upsert** prüft immer auch die Insert-Policy (RLS).
+- **Neue Tabelle, Server noch alt:** Versionen, die nur neue, eigenständige Tabellen bringen, stehen in `NUR_NEUE_TABELLEN` (`src/sync/engine.ts`). Fehlt so eine Datei auf Supabase, gleicht die App alles andere weiter ab; die neuen Tabellen bleiben auf dem Gerät (`_sync_state.server_stand`, Hinweis auf der Seite). Bringt eine Version neue Spalten in bestehenden Tabellen, gehört sie nicht hinein: dann stoppt der Abgleich mit `SERVER_VERALTET`.
 - **Server-Trigger** dürfen den Abgleich nie blockieren, denn Kopf, Positionen und Zahlungen kommen nacheinander an.
 - **Fremdschlüssel aus lokalen Tabellen** auf `transaction_header` brauchen `on delete set null`, sonst kann man Belege nicht mehr löschen.
 - **SQL-Parameter in PGlite:** Ein Parameter hat genau einen Typ. Wird `$1` als Text und als UUID gebraucht, an beiden Stellen ausdrücklich casten.
@@ -101,7 +103,7 @@ Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build
 - **Künstliche Kamera:** `--use-file-for-fake-video-capture=…mjpeg` (eine JPEG-Datei genügt) plus `--use-fake-ui-for-media-stream`, siehe `tests/kamera.spec.ts` und `tests/m4.spec.ts`. Chromium unter Linux hat keinen `BarcodeDetector`, dort testet man ZXing.
 - **Abgeleitete Daten nach dem Abgleich:** Die Reihenfolge, in der ein Handy Belege nachrechnet, ist beliebig. Alles, was vom Vorgänger abhängt (Preisalarme), pro Produkt in fester Reihenfolge neu aufbauen. Löschweitergaben (`on delete cascade`) laufen beim Übernehmen nicht (`replica`), Reste räumt `sync_after_pull` auf.
 - **Views auf Supabase** brauchen `security_invoker = true`, sonst umgehen sie über die REST-Schnittstelle die RLS. Seit M4 gesetzt (`server_m4.sql`), neue Views ebenso.
-- **`sync_tables()` immer komplett neu definieren** (jede Migration ersetzt die ganze Liste, Eltern vor Kindern). M5 hat `standing_order` vor `transfer` und `contract` vor `fixed_cost` eingeordnet; die aktuelle Liste steht in `db/m6.sql`.
+- **`sync_tables()` immer komplett neu definieren** (jede Migration ersetzt die ganze Liste, Eltern vor Kindern). M5 hat `standing_order` vor `transfer` und `contract` vor `fixed_cost` eingeordnet; die aktuelle Liste steht in `db/m7.sql`.
 - **Automatisch gebuchte Zeilen brauchen feste IDs** (`stabile_id`), sonst bucht jedes Handy dieselbe Zeile mit eigener ID und der Eindeutigkeitsschlüssel blockiert den Abgleich. Daueraufträge und Sparraten buchen beim App-Start (`faelligesBuchen`, `src/App.tsx`), nur Fälliges, höchstens 36 Monate zurück. Ein Dauerauftrag mit Buchungen lässt sich nur beenden, nicht löschen.
 - **Tests mit `getByLabel`:** `Feld gruppe` und das Steuerelement darin tragen oft denselben Namen (z. B. «Nach»). Dann mit `locator("select[aria-label=…]")` oder über Rolle und Namen eindeutig machen.
 - **Löschprotokoll:** Ein Stein im Protokoll löscht eine Zeile nur, wenn derselbe Lauf sie nicht jünger geholt hat (`geholt` in `src/sync/engine.ts`). Der kleine Abgleich der Einkaufsliste verschiebt darum keinen Cursor, sonst löscht ein Gerät, was ein anderes wieder angelegt hat.
@@ -116,7 +118,7 @@ Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build
 **Später gewünscht** (Simon, 23.12.2026): Wassertrink-Tracker, Hobby- und Sport-Tracker, erweiterter Terminplaner, Designs nach Jahreszeit. Erst nach den drei Schritten.
 
 **Zuerst, braucht Simon (kein Code):**
-- **Supabase:** das gemeinsame Projekt nach `konten/README.md` im Repo `apps` einrichten (Zugang, Migrationen bis `…_m6_einkaufsliste.sql`), dann auf dem Handy anmelden: der Haushalt wird hochgeladen. Bis dahin nennt die App die fehlenden Dateien und speichert nur auf dem Handy.
+- **Supabase:** das gemeinsame Projekt nach `konten/README.md` im Repo `apps` einrichten (Zugang, Migrationen bis `…_m7_todo.sql`), dann auf dem Handy anmelden: der Haushalt wird hochgeladen. Bis dahin nennt die App die fehlenden Dateien und speichert nur auf dem Handy.
 - **Auf dem Handy ausprobieren** (bisher nur im Browser mit künstlicher Kamera getestet): Kamera-Scanner, EAN-Scan, erster echter KI-Scan (Kosten stehen im Beleg), OpenFoodFacts live (CORS und Namen), Budget-Seiten.
 - **Cumulus-/Supercard-Export:** Für einen CSV-Import (Blueprint §3.1) braucht es einen echten Export von Simon.
 

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { db, useQuery } from "../db/client";
+import type { Queryable } from "../db/types";
 import { abhaken, EINTRAG_LAENGE, eintragen, entfernen, erledigteEntfernen, LISTE_SQL, umbenennen, ZEILEN_HOECHSTENS, zeilen, ZETTEL, zettelLesen, type Eintrag } from "../lib/einkauf";
 import { heute } from "../lib/format";
 import { useHaushalt } from "../lib/haushalt";
@@ -221,7 +222,8 @@ function useLaeden(noetig: boolean) {
 
 /** Das Häuschen gilt sofort, die Zeile wechselt die Gruppe aber erst, wenn der Daumen kurz ruht: sonst rutscht ihm die
  *  nächste Zeile weg. «platz» ist null für offen, sonst der Zeitpunkt, nach dem der Wagen ordnet. */
-function useAbhaken(eintraege: Eintrag[] | null) {
+export function useAbhaken<T extends { id: string; erledigt: number | null }>(eintraege: T[] | null,
+  setzen: (d: Queryable, id: string, an: boolean) => Promise<unknown> = abhaken) {
   const aktion = useAktion();
   const [gewollt, setGewollt] = useState(new Map<string, boolean>());        // angetippt, noch nicht in der Datenbank
   const [bleibt, setBleibt] = useState(new Map<string, number | null>());    // angetippt, noch am alten Platz
@@ -231,16 +233,16 @@ function useAbhaken(eintraege: Eintrag[] | null) {
     setGewollt((g) => new Map([...g].filter(([id, an]) => eintraege?.some((e) => e.id === id && !!e.erledigt !== an))));
   }, [eintraege]);
 
-  const istAn = (e: Eintrag) => gewollt.get(e.id) ?? !!e.erledigt;
-  const platz = (e: Eintrag) => (bleibt.has(e.id) ? bleibt.get(e.id)! : istAn(e) ? e.erledigt ?? Infinity : null);
-  const tippen = async (e: Eintrag) => {
+  const istAn = (e: T) => gewollt.get(e.id) ?? !!e.erledigt;
+  const platz = (e: T) => (bleibt.has(e.id) ? bleibt.get(e.id)! : istAn(e) ? e.erledigt ?? Infinity : null);
+  const tippen = async (e: T) => {
     const an = !istAn(e), bisher = platz(e);
     setGewollt((g) => new Map(g).set(e.id, an));
     setBleibt((b) => (b.has(e.id) ? b : new Map(b).set(e.id, bisher)));
     clearTimeout(uhr.current);
     uhr.current = window.setTimeout(ordnen, RUHE_MS);
     try { navigator.vibrate?.(12); } catch { /* egal */ }
-    if (!(await aktion(async () => abhaken(await db(), e.id, an)))) setGewollt((g) => { const n = new Map(g); n.delete(e.id); return n; });
+    if (!(await aktion(async () => setzen(await db(), e.id, an)))) setGewollt((g) => { const n = new Map(g); n.delete(e.id); return n; });
   };
   /** Liegt der Fokus auf einer Zeile, die jetzt wechselt, geht er zur nächsten in derselben Liste */
   const ordnen = () => {
@@ -253,7 +255,7 @@ function useAbhaken(eintraege: Eintrag[] | null) {
 }
 
 /** Wechselt eine Zeile ihren Platz, gleitet sie dorthin; neue blenden ein. offsetTop zählt laufende Bewegungen nicht mit. */
-function useGleiten(seite: RefObject<HTMLElement | null>) {
+export function useGleiten(seite: RefObject<HTMLElement | null>) {
   const vorher = useRef<{ breite: number; orte: Map<string, [number, number]> } | null>(null);
   useLayoutEffect(() => {
     if (!seite.current) return;

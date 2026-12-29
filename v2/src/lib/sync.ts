@@ -69,12 +69,13 @@ export function jetztAbgleichen(): Promise<boolean> {
   return aktuell;
 }
 
-/** Für die offene Einkaufsliste: senden, was aussteht, und nur die Liste holen (drei Anfragen statt dreissig, ohne Anzeige im
- *  Kopf). Geht etwas schief, meldet es der nächste ganze Abgleich. */
-export async function listeAbgleichen() {
+export const EINKAUF_TABELLEN = ["shopping_list", "shopping_list_item"], TODO_TABELLEN = ["todo_item"];
+/** Für eine offene Liste (Einkauf oder To-do): senden, was aussteht, und nur die Liste holen (drei Anfragen statt dreissig,
+ *  ohne Anzeige im Kopf). Geht etwas schief, meldet es der nächste ganze Abgleich. */
+export async function listeAbgleichen(tabellen = EINKAUF_TABELLEN) {
   if (zustand.modus === "fehler") { await jetztAbgleichen(); return; }
   if (aktuell || zustand.modus !== "bereit" || !navigator.onLine) return;
-  const r = await (await motor())?.sync(["shopping_list", "shopping_list_item"]);
+  const r = await (await motor())?.sync(tabellen);
   if (r?.pulled || r?.deleted) await refreshAll();
 }
 

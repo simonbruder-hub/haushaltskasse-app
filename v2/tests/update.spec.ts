@@ -6,7 +6,7 @@ import { claudeNachstellen, einrichten, fassung, fehlerSammeln, gruppe, imVerlau
 
 // Update von veröffentlichten Fassungen auf den aktuellen Build: gleiche Adresse, gleiche Datenbank im Browser. Die alten
 // Fassungen kommen aus dem Git-Verlauf. Ohne Service Worker, damit der Wechsel sofort greift.
-const M1 = "d4beb45", M2 = "e62e009", M3 = "2a7031a", M5 = "cccc01c";
+const M1 = "d4beb45", M2 = "e62e009", M3 = "2a7031a", M5 = "cccc01c", M6 = "96bc6ae";
 const AKTUELL = fileURLToPath(new URL("../../neu", import.meta.url));
 const PORT = 4181, URL_APP = `http://localhost:${PORT}/`;
 let ordner = "";
@@ -163,6 +163,27 @@ test("Update M5 auf aktuell: Beleg, Budget und Fixkost bleiben", async ({ browse
   await page.getByLabel("Was fehlt?").fill("Milch");
   await page.getByLabel("Was fehlt?").press("Enter");
   await expect(page.getByRole("checkbox", { name: "Milch" })).toBeVisible();
+  expect(fehler()).toEqual([]);
+  await page.context().close();
+});
+
+test("Update M6 auf aktuell: Einkaufsliste bleibt, To-do-Liste geht", async ({ browser }) => {
+  const page = await alteFassung(browser, M6);
+  await einrichten(page, URL_APP);
+  await page.getByRole("link", { name: "Einkauf", exact: true }).click();
+  await page.getByLabel("Was fehlt?").fill("Milch");
+  await page.getByLabel("Was fehlt?").press("Enter");
+  await expect(page.getByRole("checkbox", { name: "Milch" })).toBeVisible();
+  await page.waitForTimeout(2000);
+
+  const fehler = aktuelleFassung(page);
+  await page.goto(URL_APP + "#/einkauf");
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Milch" })).toBeVisible({ timeout: 30_000 });
+  await page.goto(URL_APP + "#/todo");
+  await page.getByLabel("Was steht an?").fill("Velo flicken");
+  await page.getByLabel("Was steht an?").press("Enter");
+  await expect(page.getByRole("checkbox", { name: "Velo flicken" })).toBeVisible();
   expect(fehler()).toEqual([]);
   await page.context().close();
 });
