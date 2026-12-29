@@ -92,6 +92,7 @@ Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build
   - Text-Locators matchen Teiltexte: lieber Überschriften oder Rollen prüfen.
 - **Nach asynchronem Speichern** nur weiterleiten, wenn man noch auf der Seite ist (`location.hash` prüfen).
 - **Supabase-Upsert** prüft immer auch die Insert-Policy (RLS).
+- **Neue Tabelle, Server noch alt:** Versionen, die nur neue, eigenständige Tabellen bringen, stehen in `NUR_NEUE_TABELLEN` (`src/sync/engine.ts`). Fehlt so eine Datei auf Supabase, gleicht die App alles andere weiter ab; die neuen Tabellen bleiben auf dem Gerät (`_sync_state.server_stand`, Hinweis auf der Seite). Bringt eine Version neue Spalten in bestehenden Tabellen, gehört sie nicht hinein: dann stoppt der Abgleich mit `SERVER_VERALTET`.
 - **Server-Trigger** dürfen den Abgleich nie blockieren, denn Kopf, Positionen und Zahlungen kommen nacheinander an.
 - **Fremdschlüssel aus lokalen Tabellen** auf `transaction_header` brauchen `on delete set null`, sonst kann man Belege nicht mehr löschen.
 - **SQL-Parameter in PGlite:** Ein Parameter hat genau einen Typ. Wird `$1` als Text und als UUID gebraucht, an beiden Stellen ausdrücklich casten.

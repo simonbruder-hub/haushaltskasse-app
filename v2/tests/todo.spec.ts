@@ -68,7 +68,7 @@ test("To-do an der Wand: feste Adresse, Knopf zurück zur Wand, passt auf 800 x 
   await einrichten(page);
   await page.goto("./#/todo/wand");
   await expect(page.getByRole("heading", { name: "To-do", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Zurück zur Wand" })).toHaveAttribute("href", "https://simonbruder-hub.github.io/apps/garderobe/#/wand");
+  await expect(page.getByRole("link", { name: "Zurück zur Wand" })).toHaveAttribute("href", "https://simonbruder-hub.github.io/apps/garderobe/app/#/wand");
   await eintippen(page, "Pflanzen giessen");
   await haken(page, "Pflanzen giessen").check();
   await expect(zeilen(page, "Erledigt")).toHaveText(["Pflanzen giessen"]);

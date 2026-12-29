@@ -11,7 +11,7 @@ import { useAbhaken, useGleiten } from "./Einkauf";
 const HOLEN_MS = 20_000;   // so oft schaut die offene Liste nach, was das andere Gerät geändert hat
 
 /** Die Wand-Ansicht der Garderobe (Raspberry Pi am Schrank) öffnet diese Liste unter #/todo/wand: dann führt ein Knopf zurück */
-export const WAND_ADRESSE = "https://simonbruder-hub.github.io/apps/garderobe/#/wand";
+export const WAND_ADRESSE = "https://simonbruder-hub.github.io/apps/garderobe/app/#/wand";
 
 /** Die To-do-Liste des Haushalts: oben eintippen, auf Wunsch mit Datum, darunter abhaken. Feste Adresse #/todo. */
 export function ToDo({ wand = false }: { wand?: boolean }) {
@@ -31,7 +31,9 @@ export function ToDo({ wand = false }: { wand?: boolean }) {
   }, []);
 
   const andere = personen.filter((p) => p.role === "adult" && !p.archived_at && p.id !== ich).map((p) => p.display_name).join(" und ");
+  const serverAlt = !!useQuery<{ value: string }>(`select value from _sync_state where key = 'server_stand' and value <> ''`, [])?.length;
   const text = modus === "lokal" || modus === "abgemeldet" ? "Nur auf diesem Gerät, bis der Abgleich eingerichtet ist."
+    : serverAlt ? "Nur auf diesem Gerät, bis in Supabase die Datei 20261229000000_m7_todo.sql eingespielt ist. Alles andere gleicht weiter ab."
     : fehler ? "Der Abgleich ist gestört, Änderungen bleiben vorerst auf diesem Gerät." : andere && `Gemeinsam mit ${andere}`;
   const zurWand = wand ? <a className="btn" href={WAND_ADRESSE}><Icon name="links" />Zurück zur Wand</a> : undefined;
   if (!aufgaben) return <Seite titel="To-do" text={text} aktion={zurWand}><Skelett zeilen={5} /></Seite>;

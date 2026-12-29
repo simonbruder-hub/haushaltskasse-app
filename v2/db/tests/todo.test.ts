@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, test } from "vitest";
 import type { Db } from "../../src/db/types";
 import { abhaken, aendern, eintragen, entfernen, erledigteEntfernen, stufe, TITEL_LAENGE, TODO_SQL, wann, type Aufgabe } from "../../src/lib/todo";
@@ -117,5 +118,42 @@ describe("To-do-Liste für beide", () => {
     expect(await fremd.pull("todo_item", "id", null, 100)).toHaveLength(0);
     const { rows: [r] } = await a.query<{ r: Record<string, unknown> }>(`select to_jsonb(t) as r from todo_item t limit 1`);
     await expect(fremd.upsert("todo_item", "id", [{ ...r.r, id: randomUUID() }])).rejects.toThrow(/row-level security/);
+  });
+});
+
+describe("Server noch ohne die To-do-Liste (Datei m7 nicht eingespielt)", () => {
+  test("alles andere gleicht weiter ab, das To-do bleibt auf dem Gerät und geht nach dem Einspielen mit", async () => {
+    const H = randomUUID(), NOAH = randomUUID(), LEA = randomUUID();
+    const srv = await server({ bisM6: true }), a = await handy(), b = await handy();
+    await a.query(`select seed_household($1, 'Altstetten', 'Noah', 'Lea')`, [H]);
+    const person = (await a.query<{ id: string }>(`select id from person where display_name = 'Noah'`)).rows[0].id;
+    await a.query(`insert into household_member (household_id, user_id, role, person_id) values ($1, $2, 'owner', $3)`, [H, NOAH, person]);
+    await eintragen(a, H, "Velo flicken");
+    await a.query(`update category set name = 'Getränke und Kaffee' where household_id = $1 and name = 'Getränke'`, [H]);
+    const syncA = new SyncEngine(a, new PGliteRemote(srv, NOAH));
+    const r = await syncA.sync();
+    expect(r.error).toBeUndefined();
+    expect(r.pushed).toBeGreaterThan(0);
+    expect(await syncA.getState("server_stand")).toBe("6/7");
+    expect((await a.query(`select count(*)::int n from _outbox where table_name = 'todo_item'`)).rows[0]).toEqual({ n: 1 });
+    expect((await a.query(`select count(*)::int n from _outbox where table_name <> 'todo_item'`)).rows[0]).toEqual({ n: 0 });
+    expect((await syncA.sync(["todo_item"])).error).toBeUndefined();   // kleiner Abgleich der offenen Liste: kein Fehler
+
+    // Lea tritt bei: sie bekommt den Haushalt, aber noch kein To-do
+    const code = await new PGliteRemote(srv, NOAH).rpc<string>("create_invite", { p_household: H });
+    await new PGliteRemote(srv, LEA).rpc("join_household", { p_code: code });
+    const syncB = new SyncEngine(b, new PGliteRemote(srv, LEA));
+    expect((await syncB.sync()).error).toBeUndefined();
+    expect((await b.query(`select count(*)::int n from category where name = 'Getränke und Kaffee'`)).rows[0]).toEqual({ n: 1 });
+    expect(await text(b, H)).toEqual([]);
+
+    // Simon spielt die Datei ein: der nächste Abgleich bringt das To-do auf den Server und zu Lea
+    await srv.exec(readFileSync(new URL("../m7.sql", import.meta.url), "utf8"));
+    await srv.exec(readFileSync(new URL("../server_m7.sql", import.meta.url), "utf8"));
+    await srv.exec(`grant all on all tables in schema public to authenticated;`);
+    expect((await syncA.sync()).error).toBeUndefined();
+    expect(await syncA.getState("server_stand")).toBe("");
+    expect((await syncB.sync()).error).toBeUndefined();
+    expect(await text(b, H)).toEqual(["Velo flicken"]);
   });
 });
