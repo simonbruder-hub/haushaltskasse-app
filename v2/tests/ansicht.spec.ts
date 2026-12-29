@@ -5,7 +5,7 @@ import { einrichten, erfassen, gruppe, speichern } from "./hilfe";
 // Jede Seite mit erfundenen Daten, hell und dunkel, am schmalen Handy und am Laptop: Barrierefreiheit (axe), nichts ragt
 // über den Rand, jeder Knopf ist gross genug für den Daumen (44 Pixel), keine Schrift unter 14 Pixel.
 test.describe.configure({ mode: "parallel" });
-const SEITEN = ["", "belege", "erfassen", "scan", "einkauf", "ausgleich", "mehr", "budget", "budget/fixkosten", "budget/abos", "budget/sparziele", "budget/dauerauftraege", "budget/analyse",
+const SEITEN = ["", "belege", "erfassen", "scan", "einkauf", "todo", "todo/wand", "ausgleich", "mehr", "budget", "budget/fixkosten", "budget/abos", "budget/sparziele", "budget/dauerauftraege", "budget/analyse",
   "preise", "konten", "kategorien", "personen", "einstellungen"];
 
 /** Was an der offenen Ansicht nicht stimmt, als lesbare Liste */

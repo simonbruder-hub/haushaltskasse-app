@@ -7,7 +7,7 @@ type Reiter = [pfad: string, text: string, icon: IconName];
 // Am Handy unten fünf Plätze in Reichweite des Daumens, die Hauptaktion in der Mitte; am Laptop hat der Kopf Platz für mehr
 const UNTEN: Reiter[] = [["", "Übersicht", "uebersicht"], ["belege", "Belege", "beleg"], ["erfassen", "Erfassen", "plus"], ["einkauf", "Einkauf", "einkauf"], ["mehr", "Mehr", "mehr"]];
 const OBEN: Reiter[] = [["", "Übersicht", "uebersicht"], ["belege", "Belege", "beleg"], ["einkauf", "Einkauf", "einkauf"], ["ausgleich", "Ausgleich", "ausgleich"], ["budget", "Budget", "budget"], ["preise", "Preise", "preis"], ["mehr", "Mehr", "mehr"]];
-const UNTER_MEHR = ["mehr", "ausgleich", "konten", "kategorien", "personen", "einstellungen", "preise", "budget"];
+const UNTER_MEHR = ["mehr", "ausgleich", "konten", "kategorien", "personen", "einstellungen", "preise", "budget", "todo"];
 const NAMEN: Record<string, string> = { scan: "erfassen", "preis-pruefen": "preise" };
 
 /** Zeichen der App aus der Familie von ViaTempo */

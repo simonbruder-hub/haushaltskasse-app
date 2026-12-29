@@ -32,6 +32,8 @@ export async function server(opt: { nurM1?: boolean } = {}): Promise<Db> {
     await db.exec(lies("server_m5.sql"));
     await db.exec(lies("m6.sql"));
     await db.exec(lies("server_m6.sql"));
+    await db.exec(lies("m7.sql"));
+    await db.exec(lies("server_m7.sql"));
   }
   await db.exec(`grant all on all tables in schema public to authenticated;
     grant all on all sequences in schema public to authenticated;`);

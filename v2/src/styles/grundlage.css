@@ -184,6 +184,15 @@ input[type=radio] { width: 20px; height: 20px; accent-color: var(--akzent); flex
 .haeuschen:checked ~ .zt .durch { background-size: 100% 1.5px; color: var(--muted); }
 :root { --haken: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 @media (forced-colors: active) { .haeuschen::before { background: CanvasText; } }
+/* To-do: Datum unter dem Eingabefeld, fällige Aufgaben mit Farbe (dazu immer der Text «heute» oder «fällig seit») */
+.todo-bis { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-8); color: var(--muted); font-size: var(--groesse-klein); }
+.todo-bis .input { width: auto; min-height: 44px; }
+.zufuegen .input.todo-datum { flex: none; width: auto; }
+.zufuegen .input.todo-datum::-webkit-calendar-picker-indicator { display: block !important; }
+@media (max-width: 559px) { .zufuegen:has(.todo-datum) { flex-wrap: wrap; } .zufuegen .input.todo-datum { order: 3; flex: 1 1 100%; } }
+.todo-wann { font-weight: 600; }
+.zt > small.todo-vorbei { color: var(--rot); }
+.zt > small.todo-heute { color: var(--akzent); }
 
 /* Balken: --anteil von 0 bis 1 */
 .balken { display: block; height: 8px; overflow: hidden; border-radius: var(--radius-rund); background: var(--line); }

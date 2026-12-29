@@ -8,6 +8,7 @@ import { Abschnitt, Avatar, farbe } from "../ui/kit";
 import { Icon } from "../ui/Icon";
 import { BelegEintrag } from "./Belege";
 import { EinkaufKarte } from "./Einkauf";
+import { ToDoKarte } from "./ToDo";
 import { SALDO_SQL, schuld } from "./Ausgleich";
 import { ALARM_SQL, alarmText, type Alarm } from "../lib/preise";
 import { AMPEL, Heute } from "../budget/bausteine";
@@ -30,6 +31,7 @@ export function Uebersicht() {
         <div className="spalte">
           {!me && <WerBinIch />}
           {n === 0 ? <ErsterBeleg /> : <AusgleichKarte />}
+          <ToDoKarte />
           <EinkaufKarte />
           <PlanungKarte />
           <PreisKarte />

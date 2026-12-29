@@ -13,6 +13,7 @@ const dateien = [
   ["20261017000000_m4_produkte.sql", "M4 (Produkte und Preise)", ["m4.sql", "server_m4.sql"]],
   ["20261018000000_m5_budget.sql", "M5 (Budget und Konten)", ["m5.sql", "server_m5.sql"]],
   ["20261224000000_m6_einkaufsliste.sql", "M6 (Einkaufsliste)", ["m6.sql", "server_m6.sql"]],
+  ["20261229000000_m7_todo.sql", "M7 (To-do-Liste)", ["m7.sql", "server_m7.sql"]],
 ];
 for (const [name, titel, teile] of dateien) {
   const sql = [kopf.replace("M1 (Fundament)", titel).replace("db/schema.sql, db/stammdaten.sql und db/server.sql", teile.map((t) => "db/" + t).join(", ")), ...teile.map(lies)].join("\n\n");
