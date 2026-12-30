@@ -4,6 +4,9 @@
 .vollbild { color-scheme: dark; position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0;
   background: #0B0F0C; color: var(--ink); --gap: #0B0F0C; --glas: rgb(15 20 17 / .62); --erkannt: #5CF0A8; overscroll-behavior: contain; touch-action: none; }
 .vollbild[open] { display: grid; }
+/* Ursprung (gemeinsam/bewegung.css) nur als Einblenden: Mit der Skalierung meldet Playwright die Knöpfe im Scanner
+   dauernd als «not stable» (m4.spec.ts), Ursache offen. !important, weil @starting-style sonst wieder skaliert. */
+dialog.vollbild.ursprung { scale: none !important; }
 
 .scanner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .scanner .ueber { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

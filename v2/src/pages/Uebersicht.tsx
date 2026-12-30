@@ -199,7 +199,7 @@ function WerBinIch() {
     <section className="card stand">
       <h2 className="text-t4">Wer benutzt dieses Gerät?</h2>
       <p className="text-ink2 text-fein">Damit Vorschläge wie der persönliche Topf zu dir passen.</p>
-      <div className="wahl-gruppe">
+      <div className="wahl-gruppe" data-gleiten="">
         {personen.filter((p) => p.role === "adult").map((p) => (
           <button key={p.id} className="wahl" onClick={() => ichBin(p.id)}><Avatar name={p.display_name} color={farbe(p)} size={24} />{p.display_name}</button>
         ))}

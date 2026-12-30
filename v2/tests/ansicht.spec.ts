@@ -31,7 +31,13 @@ async function maengel(page: Page, wo: string) {
     }
     return [...new Set(r)];
   }, page.viewportSize()!.width);
-  return [...violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), ...masse].map((m) => `${wo}: ${m}`);
+  // axe rechnet das Menü «Alle Apps» (Shadow DOM, über allem) unter die Fussleiste und meldet die untersten Apps als
+  // verdeckt. elementFromPoint trifft dort die App, darum zählt target-size nicht, wenn nur Knöpfe der Fussleiste
+  // daneben stehen sollen.
+  const unterFuss = (n: (typeof violations)[number]["nodes"][number]) => String(n.target[0]).startsWith("div[data-via-menue")
+    && [...n.any, ...n.all, ...n.none].flatMap((c) => c.relatedNodes).every((r) => r !== undefined && /^(#fussleiste|\.plus|div\[data-via-menue)/.test(String(r.target[0])));
+  const echte = violations.map((v) => ({ ...v, nodes: v.id === "target-size" ? v.nodes.filter((n) => !unterFuss(n)) : v.nodes })).filter((v) => v.nodes.length);
+  return [...echte.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), ...masse].map((m) => `${wo}: ${m}`);
 }
 
 for (const [name, schema, breite, hoehe] of [["hell am schmalen Handy", "light", 320, 640], ["dunkel am Handy", "dark", 412, 839], ["hell am Laptop", "light", 1280, 800]] as const) {

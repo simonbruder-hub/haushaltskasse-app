@@ -119,7 +119,7 @@ function Zuordnen({ ean, off, onFertig, onNeu }: { ean: string; off: OffErgebnis
         <div className="spalte klebt">
           <Abschnitt titel="Zu welchem Produkt gehört das?" text="Ein Produkt fasst gleichwertige Artikel verschiedener Marken zusammen, zum Beispiel «Kaffeebohnen». So vergleicht die App die Preise.">
             {vorschlaege.length > 0 && (
-              <div className="wahl-gruppe" role="group" aria-label="Vorschläge">
+              <div className="wahl-gruppe" data-gleiten="" role="group" aria-label="Vorschläge">
                 {vorschlaege.map((v) => <button type="button" key={v.id} className="wahl" aria-pressed={produktId === v.id} onClick={() => setProduktId(produktId === v.id ? null : v.id)}>{v.name}</button>)}
               </div>
             )}

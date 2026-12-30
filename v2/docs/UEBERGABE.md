@@ -12,6 +12,7 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 - **Offen bei Simon:**
   - Supabase (Entscheid 05.11.2026): gemeinsames Projekt mit Taktwerk, eine Anmeldung für beide Apps. Auf der Website verbindet sich die App von selbst damit (`src/lib/supabase.ts`, `GEMEINSAM`); lokal und in den Tests bleibt sie ohne Verbindung. Einrichtung (nur eure Adressen, Migrationen bis `…_m7_todo.sql`) im Repo `apps`, `konten/README.md`. Das bisherige Haushalt-Projekt hatte keine echten Daten und wird danach gelöscht.
   - Ob er einen Anthropic-API-Schlüssel für die KI-Erkennung eingetragen hat, wissen wir auch nicht.
+- **Bewegung (Auftrag 62, 30.12.2026):** gemeinsames Aussehen neu geholt; `main` hat `data-fliessen`, jede `.wahl-gruppe` `data-gleiten`, der Scanner `.ursprung` (nur Einblenden, `styles/scanner.css`). Gemessen mit `apps/scripts/bewegung.mjs` aus ViaTempo, Übersicht, Erfassen, Belege, Budget, Einkauf, To-do, Ausgleich: keine Meldung mehr ausser einem Sprung beim Wechsel Budget zu Erfassen.
 - **Alte App «Kasse unterwegs»:** liegt im Wurzelordner des Repositorys und bleibt in Gebrauch. Die neue App lädt von dort `ocr/` (Tesseract) und `bon.js` für die Offline-Texterkennung.
 
 ## 2. Wichtige Dateien (`v2/`)

@@ -1,7 +1,12 @@
-/* ViaTempo: Bewegung. Zehn Bausteine für Rückmeldungen beim Bedienen (Entscheid vom 23.12.2026), Beispiele mit
+/* ViaTempo: Bewegung. Zwölf Bausteine für Rückmeldungen beim Bedienen (Entscheide vom 23. und 25.12.2026), Beispiele mit
    Erklärung: /apps/stil/#animationen. Braucht tokens.css und bausteine.css davor; das Verhalten steckt in bewegung.js.
    Zustände setzt nur bewegung.js, und zwar in eigenen data-Attributen: Preact und Vue lassen sie in Ruhe.
    Ohne Bewegung (Einstellung des Geräts) bleibt alles still und funktioniert trotzdem. */
+
+/* Antippen: Ohne diese Zeile legt Chrome auf dem Handy ein hellblaues Feld über jeden Link. Die Rückmeldung geben Knöpfe,
+   Chips und Kacheln selbst, ein einfacher Link wird beim Drücken blasser. */
+html { -webkit-tap-highlight-color: transparent; }
+:where(a:not([class])):active { opacity: .65; }
 
 /* 1 Schalter: Knopf mit role="switch" und aria-checked; der Knauf staucht sich beim Drücken und federt hinüber */
 .schalter { display: inline-flex; align-items: center; gap: var(--abstand-12); min-height: var(--ziel); padding: 0; border: 0;
@@ -53,6 +58,11 @@ html:not([data-skript]) .thema-schalter { display: none; }
 .halten[data-halten-zustand=scharf] .halten-text { display: none; }
 .halten[data-halten-zustand=scharf] .halten-frage { display: inline; }
 
+/* Rückmeldung beim Drücken für alles, was man antippen kann: Es wird blasser, bis man loslässt. Knöpfe geben dazu nach
+   (scale im eigenen Stil). :where hält das Gewicht bei null, eigene Regeln gehen vor. */
+:where(a[href], button, summary, [role=button], label:has(> input:is([type=checkbox], [type=radio]))) { transition: opacity var(--dauer-kurz); }
+:where(a[href], button, summary, [role=button], label:has(> input:is([type=checkbox], [type=radio]))):where(:not([data-halten], [data-wischen], :disabled, :has(> :disabled))):active { opacity: .72; }
+
 /* 3 Magnet: data-magnet an der Hauptaktion; der Knopf folgt der Maus ein paar Pixel (nur Maus, nicht am Handy) */
 [data-magnet] { translate: var(--magnet-x, 0px) var(--magnet-y, 0px);
   transition: translate var(--dauer-lang) var(--kurve-feder), transform var(--dauer-kurz) var(--kurve-feder),
@@ -60,8 +70,10 @@ html:not([data-skript]) .thema-schalter { display: none; }
 [data-magnet][data-magnet-zieht] { transition-duration: 120ms, var(--dauer-kurz), var(--dauer-kurz), var(--dauer-kurz);
   transition-timing-function: var(--kurve-sanft), var(--kurve-feder), ease, ease; }
 
-/* 4 Gleitende Pille: data-gleiten an der Gruppe der Reiter; die Wahl steht in aria-selected, aria-pressed oder
-   aria-current. Ohne JavaScript zeigt der gewählte Reiter seine eigene Fläche. */
+/* 4 Gleitende Pille: data-gleiten an der Gruppe der Reiter; die Wahl steht in aria-selected, aria-pressed, aria-checked
+   oder aria-current. Ohne JavaScript zeigt der gewählte Reiter seine eigene Fläche. Gedrückt gibt jeder Reiter nach.
+   Für Kacheln: data-gleiten="rand", dann gleitet ein Rahmen (Farbe --gleiter-rand, Rundung --gleiter-radius).
+   :where hält das Gewicht klein: Eine App mit heller Pille setzt die Schrift dazu selbst (Kopf von Taktwerk). */
 [data-gleiten][data-gleiter] { position: relative; isolation: isolate; }
 [data-gleiten][data-gleiter]::before { content: ""; position: absolute; z-index: -1; top: 0; left: 0;
   width: var(--gleiter-b, 0px); height: var(--gleiter-h, 0px); translate: var(--gleiter-x, 0px) var(--gleiter-y, 0px);
@@ -70,8 +82,14 @@ html:not([data-skript]) .thema-schalter { display: none; }
     height var(--dauer-mittel) var(--kurve-feder); }
 [data-gleiten][data-gleiter=start]::before { transition: none; }
 [data-gleiten][data-gleiter=leer]::before { opacity: 0; }
-[data-gleiten][data-gleiter] > :is([aria-selected=true], [aria-pressed=true], [aria-current]:not([aria-current=false])) {
+[data-gleiten][data-gleiter]:where(:not([data-gleiten=rand])) > :is([aria-selected=true], [aria-pressed=true], [aria-checked=true], [aria-current]:not([aria-current=false])) {
   background: transparent; color: var(--btn-ink); }
+[data-gleiten=rand][data-gleiter]::before { z-index: 1; border-radius: var(--gleiter-radius, var(--radius-m)); background: none;
+  box-shadow: inset 0 0 0 2px var(--gleiter-rand, var(--wald)); pointer-events: none; }
+[data-gleiten=rand][data-gleiter] > :is([aria-selected=true], [aria-pressed=true], [aria-checked=true], [aria-current]:not([aria-current=false])) { border-color: transparent; box-shadow: none; }
+
+[data-gleiten][data-gleiten] > :is(a, button) { transition: color var(--dauer-kurz), background-color var(--dauer-kurz), scale var(--dauer-kurz) var(--kurve-feder); }
+[data-gleiten] > :is(a, button):not(:disabled):active { scale: .95; }
 
 /* 5 Skelett und Auftritt: Platzhalter beim Laden (Gruppe mit aria-busy, Skelett mit aria-hidden), danach treten die
    Inhalte weich auf; .auftritt-folge lässt die ersten acht Kinder nacheinander kommen */
@@ -91,6 +109,9 @@ html:not([data-skript]) .thema-schalter { display: none; }
 .auftritt-folge > :nth-child(7) { animation-delay: 240ms; }
 .auftritt-folge > :nth-child(n+8) { animation-delay: 280ms; }
 @keyframes auftritt { from { opacity: 0; translate: 0 8px; } }
+/* Meldungen am Rand (.toast) kommen aus der Mitte, ihre Lage gehört der App */
+.toast { animation: meldung var(--dauer-mittel) var(--kurve-sanft) both; }
+@keyframes meldung { from { opacity: 0; scale: .92; } }
 
 /* 6 Knopf mit Fortschritt: ViaBewegung.fortschritt(knopf) setzt data-fortschritt. Der Knopf füllt sich von links
    (bestimmt mit --fortschritt von 0 bis 1, sonst wandert ein Streifen), danach ein Haken oder bei einem Fehler ein Rütteln. */
@@ -121,14 +142,15 @@ dialog.ursprung[open]::backdrop { background: rgb(15 20 17 / .36); }
 @starting-style { dialog.ursprung[open]::backdrop { background: rgb(15 20 17 / 0); } }
 
 /* 8 Suche zum Aufklappen: .suche.klappbar; zu bleibt nur die Lupe, mit Fokus oder Text ist das Feld offen.
-   Das Feld braucht ein placeholder (daran erkennt die Seite, ob es leer ist). */
+   Das Feld braucht ein placeholder (daran erkennt die Seite, ob es leer ist). bewegung.js setzt data-offen, solange ein
+   Tipp daneben noch läuft: Ginge die Suche schon beim Drücken zu, rückte der Knopf unter dem Zeiger weg. */
 .suche.klappbar { width: 100%; max-width: var(--suche-breite, 360px); transition: max-width var(--dauer-mittel) var(--kurve-sanft); }
 .suche.klappbar input { min-height: var(--ziel-gross); padding: 0 var(--abstand-16) 0 var(--abstand-48); font-size: var(--groesse-fein); }
 .suche.klappbar > .icon { left: 14px; }
-.suche.klappbar:not(:focus-within):has(input:placeholder-shown) { max-width: var(--ziel-gross); }
-.suche.klappbar:not(:focus-within):has(input:placeholder-shown) input { padding: 0; cursor: pointer; }
-.suche.klappbar:not(:focus-within):has(input:placeholder-shown) input::placeholder { color: transparent; }
-.suche.klappbar:not(:focus-within):has(input:placeholder-shown) kbd { display: none; }
+.suche.klappbar:not(:focus-within, [data-offen]):has(input:placeholder-shown) { max-width: var(--ziel-gross); }
+.suche.klappbar:not(:focus-within, [data-offen]):has(input:placeholder-shown) input { padding: 0; cursor: pointer; }
+.suche.klappbar:not(:focus-within, [data-offen]):has(input:placeholder-shown) input::placeholder { color: transparent; }
+.suche.klappbar:not(:focus-within, [data-offen]):has(input:placeholder-shown) kbd { display: none; }
 
 /* 9 Wischen mit Neigung: data-wischen an einer Karte (mit tabindex="0"); sie folgt dem Zeiger und neigt sich mit der
    Geschwindigkeit. data-wischen-rechts und data-wischen-links beschriften die beiden Richtungen. */
@@ -147,6 +169,26 @@ dialog.ursprung[open]::backdrop { background: rgb(15 20 17 / .36); }
   opacity: clamp(0, var(--wisch-anteil, 0), 1); }
 [data-wischen-links]::after { content: attr(data-wischen-links); right: var(--abstand-16); color: var(--ink2); rotate: 8deg;
   opacity: clamp(0, calc(-1 * var(--wisch-anteil, 0)), 1); }
+
+/* 12 Kartenstapel: .stapel mit einer Karte (data-wischen), data-rest="0", "1" oder "2" (oder mehr) sagt, wie viele noch
+   dahinter liegen. Fliegt die vorderste weg, rücken die hinteren nach vorn; die neue Karte liegt dann genau dort, wo die
+   zweite eben ankam, darum gibt es beim Zeichnen keinen Sprung. Was hinten liegt, steht im Schatten (dunkler, nie
+   durchsichtig). Auf der Startseite stapeln sich die Karten beim Rollen. */
+.stapel { --stapel-0: var(--card, var(--karte, var(--bg)));
+  --stapel-1: light-dark(color-mix(in srgb, var(--stapel-0) 50%, var(--line)), color-mix(in srgb, var(--stapel-0) 68%, var(--bg)));
+  --stapel-2: light-dark(var(--line), color-mix(in srgb, var(--stapel-0) 40%, var(--bg)));
+  position: relative; display: grid; isolation: isolate; padding-bottom: 24px; }
+.stapel > *, .stapel::before, .stapel::after { grid-area: 1 / 1; min-width: 0; }
+.stapel::before, .stapel::after { content: ""; border: 1px solid var(--line); border-radius: var(--stapel-radius, var(--radius-m, 16px));
+  transform-origin: 50% 100%; }
+.stapel::after { z-index: -1; translate: 0 12px; scale: .95; background: var(--stapel-1); }
+.stapel::before { z-index: -2; translate: 0 24px; scale: .9; background: var(--stapel-2); }
+.stapel[data-rest="1"]::before, .stapel[data-rest="0"]::before, .stapel[data-rest="0"]::after { display: none; }
+.stapel:has(> [data-wisch=fliegt])::after { translate: 0 0; scale: 1; background: var(--stapel-0); }
+.stapel:has(> [data-wisch=fliegt])::before { translate: 0 12px; scale: .95; background: var(--stapel-1); }
+.stapel:has(> [data-wisch=fliegt])::after, .stapel:has(> [data-wisch=fliegt])::before {
+  transition: translate var(--dauer-mittel) var(--kurve-sanft), scale var(--dauer-mittel) var(--kurve-sanft), background-color var(--dauer-mittel); }
+.stapel > [data-wisch=kommt] { animation: none; }
 
 /* 10 Herz: Knopf mit aria-pressed, darin .herz-fuellung (aria-hidden) und das Symbol heart. Gemerkt füllt es sich
    von unten wie eine Flüssigkeit mit Welle; beim Drücken federt es. */
@@ -169,9 +211,9 @@ dialog.ursprung[open]::backdrop { background: rgb(15 20 17 / .36); }
 
 /* Ohne Bewegung: auch auf Seiten ohne bausteine.css keine Übergänge und Animationen */
 @media (prefers-reduced-motion: reduce) {
-  :is(.schalter-bahn, .thema-bahn, .halten, [data-magnet], [data-gleiten], .skelett, .auftritt, .auftritt-folge > *, :is(.knopf, .btn)[data-fortschritt],
-    .ursprung, .suche.klappbar, [data-wischen], .herz, .herz-fuellung),
-  :is(.schalter-bahn, .thema-bahn, .halten, [data-gleiten], :is(.knopf, .btn)[data-fortschritt], [data-wischen-rechts], .herz-fuellung)::before,
-  :is(.schalter-bahn, :is(.knopf, .btn)[data-fortschritt], [data-wischen-links])::after,
+  :is(.schalter-bahn, .thema-bahn, .halten, [data-magnet], [data-gleiten], .skelett, .auftritt, .auftritt-folge > *, .toast, :is(.knopf, .btn)[data-fortschritt],
+    .ursprung, .suche.klappbar, [data-wischen], .herz, .herz-fuellung, [data-gleiten] > *),
+  :is(.schalter-bahn, .thema-bahn, .halten, [data-gleiten], :is(.knopf, .btn)[data-fortschritt], [data-wischen-rechts], .herz-fuellung, .stapel)::before,
+  :is(.schalter-bahn, :is(.knopf, .btn)[data-fortschritt], [data-wischen-links], .stapel)::after,
   dialog.ursprung::backdrop { transition: none !important; animation: none !important; }
 }

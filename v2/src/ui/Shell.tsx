@@ -50,7 +50,7 @@ export function Shell({ seite, children }: { seite: string; children: ReactNode 
           <a href="#/erfassen" className="btn btn-primary" aria-current={erfasst ? "page" : undefined}><Icon name="plus" />Erfassen</a>
           <SyncKnopf />
         </>} />
-      <main ref={inhalt} className="main wrap" tabIndex={-1}>{children}</main>
+      <main ref={inhalt} className="main wrap" tabIndex={-1} data-fliessen="">{children}</main>
       <nav className="fussleiste" id="fussleiste" aria-label="Hauptnavigation" data-gleiten="">
         {UNTEN.map(([pfad, text, icon]) => (
           <a key={pfad} href={`#/${pfad}`} className={pfad === "erfassen" ? "plus" : "reiter"} aria-label={pfad === "erfassen" ? text : undefined} aria-current={unten === pfad ? "page" : undefined}>
