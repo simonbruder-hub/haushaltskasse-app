@@ -170,7 +170,7 @@ export function Erfassen({ id }: { id?: string }) {
 
           {details && <>
             <Feld gruppe label="Womit">
-              <div className="wahl-gruppe">
+              <div className="wahl-gruppe" data-gleiten="">
                 {zm.filter((z) => z.account_id === kontoAktiv).map((z) => (
                   <button type="button" key={z.id} className="wahl" aria-pressed={zahlungsmittel === z.id} onClick={() => { setZahlungsmittel(z.id); setZahlart(z.kind); }}>
                     <Icon name="karte" />{z.label}{z.card_last4 ? ` ··${z.card_last4}` : ""}

@@ -8,7 +8,7 @@ import { Icon, KONTO_ICON } from "./Icon";
 
 /** Wahlfelder, die in mehreren Formularen vorkommen. Sie stehen in <Feld gruppe>, das den Namen der Gruppe trägt;
  *  «label» braucht es nur ohne ein solches Feld. */
-const Gruppe = ({ label, children }: { label?: string; children: ReactNode }) => <div className="wahl-gruppe" role={label ? "group" : undefined} aria-label={label}>{children}</div>;
+const Gruppe = ({ label, children }: { label?: string; children: ReactNode }) => <div className="wahl-gruppe" data-gleiten="" role={label ? "group" : undefined} aria-label={label}>{children}</div>;
 
 export interface KategorieZeile { id: string; name: string; bereich: string; default_cost_account_id: string | null; n: number }
 
@@ -58,7 +58,7 @@ function KategorieListe({ kats, wert, waehlen }: { kats: KategorieZeile[]; wert:
       {bereiche.map((b) => (
         <div key={b} className="grid gap-2" role="group" aria-label={b}>
           <h3 className="text-fein font-bold">{b}</h3>
-          <div className="wahl-gruppe">
+          <div className="wahl-gruppe" data-gleiten="">
             {treffer.filter((k) => k.bereich === b).map((k) => <button type="button" key={k.id} className="wahl" aria-pressed={k.id === wert} onClick={() => waehlen(k.id)}>{k.name}</button>)}
           </div>
         </div>

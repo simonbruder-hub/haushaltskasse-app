@@ -109,7 +109,7 @@ export function Vollbild({ label, onClose, className = "", children }: { label: 
     document.documentElement.style.overflow = "hidden";
     return () => { d.close(); document.documentElement.style.overflow = ""; };
   }, []);
-  return createPortal(<dialog ref={ref} className={`vollbild ${className}`} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}>{children}</dialog>, document.body);
+  return createPortal(<dialog ref={ref} className={`vollbild ursprung ${className}`} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}>{children}</dialog>, document.body);
 }
 
 /** Datei wählen: sieht aus wie ein Knopf und ist mit Tab erreichbar, weil das Eingabefeld des Browsers darin steckt */

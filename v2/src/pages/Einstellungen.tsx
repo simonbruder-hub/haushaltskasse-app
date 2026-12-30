@@ -21,7 +21,7 @@ export function Einstellungen() {
       <div className="spalten gleich">
         <div className="spalte gap-12">
           <Abschnitt titel="Dieses Gerät gehört">
-            <div className="wahl-gruppe" role="group" aria-label="Dieses Gerät gehört">
+            <div className="wahl-gruppe" data-gleiten="" role="group" aria-label="Dieses Gerät gehört">
               {personen.filter((p) => p.role === "adult").map((p) => (
                 <button key={p.id} className="wahl" aria-pressed={p.id === ich} onClick={() => aktion(() => ichBin(p.id), `Dieses Gerät gehört ${p.display_name}`)}><Avatar name={p.display_name} color={farbe(p)} size={24} />{p.display_name}</button>
               ))}

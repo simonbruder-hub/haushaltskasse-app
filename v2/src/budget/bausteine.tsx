@@ -51,7 +51,7 @@ export function KontoSelect({ wert, onChange, label, leer, nur }: { wert: string
 export function PersonWahl({ wert, onChange, label = "Person" }: { wert: string | null; onChange: (id: string) => void; label?: string }) {
   const { personen } = useHaushalt();
   return (
-    <div className="wahl-gruppe" role="group" aria-label={label}>
+    <div className="wahl-gruppe" data-gleiten="" role="group" aria-label={label}>
       {personen.filter((p) => p.role === "adult" && !p.archived_at).map((p) => (
         <button type="button" key={p.id} className="wahl" aria-pressed={p.id === wert} onClick={() => onChange(p.id)}><Avatar name={p.display_name} color={farbe(p)} size={24} />{p.display_name}</button>
       ))}

@@ -49,12 +49,35 @@
   --app-kochbuch-d: #6E3410; --app-kochbuch-m: #B9581B; --app-kochbuch-l: #F0A060;
   --app-haushalt-d: #5C1838; --app-haushalt-m: #A33266; --app-haushalt-l: #F28CBA;
   --app-lohnrechner-d: #3A2378; --app-lohnrechner-m: #6A46C9; --app-lohnrechner-l: #B39CF2;
-  --app-bewerben-d: #5C4510; --app-bewerben-m: #A57A12; --app-bewerben-l: #E9C35B;
+  --app-bewerben-d: #26333F; --app-bewerben-m: #516577; --app-bewerben-l: #A7BACB;
+  --app-auftragsbuch-d: #3E2C1E; --app-auftragsbuch-m: #7D5F45; --app-auftragsbuch-l: #D6B797;
   --app-lernen-d: #0A3A4C; --app-lernen-m: #0E6F8A; --app-lernen-l: #68C6E0;
   --app-sprachen-d: #4D3A00; --app-sprachen-m: #9A7200; --app-sprachen-l: #FFCD2E;
   --app-planer-d: #173F2C; --app-planer-m: #2E7550; --app-planer-l: #7CC795;
   --app-studyhub-d: #3F4A14; --app-studyhub-m: #6F7F1F; --app-studyhub-l: #C2D16A;
   --app-spiele-d: #063F3A; --app-spiele-m: #0B8074; --app-spiele-l: #5CD6C4;
+  --app-haekeln-d: #4B2D4F; --app-haekeln-m: #85508A; --app-haekeln-l: #D3A6D6;
+  --app-jass-d: #5A1420; --app-jass-m: #9B2335; --app-jass-l: #E8899A;
+  --app-garderobe-d: #1E2F55; --app-garderobe-m: #3A5794; --app-garderobe-l: #9DB4E6;
+
+  /* Reihen in Diagrammen und Zeitplänen, immer in dieser Reihenfolge (benachbarte sind auch bei Farbenblindheit zu
+     unterscheiden). Rot fehlt, es gehört Fehlern. Nie allein: Die Sache steht immer als Text dabei. */
+  --reihe-1: light-dark(#257DE0, #338CED); --reihe-2: light-dark(#F47230, #E76624); --reihe-3: light-dark(#00B894, #00A888);
+  --reihe-4: light-dark(#F2A600, #D28E05); --reihe-5: light-dark(#EE7FAC, #E24D8B); --reihe-6: light-dark(#008A17, #0AAC23);
+  --reihe-7: light-dark(#6A4CE2, #9887EF);
+
+  /* Jasskarten (App Jass): Karten bleiben auch im dunklen Design hell wie echtes Papier, die Zeichen in Rot, Schwarz,
+     Gold, Grün und Braun. Nur für Kartenbilder, nie für Text der App. */
+  --karte-grund: #FFFDF7; --karte-flaeche: #F3EEDF; --karte-rand: light-dark(#BDB6A6, #4A524C);
+  --karte-rot: #B3261E; --karte-schwarz: #1C201D; --karte-gold: #D49A0B; --karte-gruen: #3D7A3A; --karte-braun: #8A5A2B;
+  --karte-ruecken: #9B2335; --karte-ruecken-hell: #B8475A;
+
+  /* Papier: Blätter zum Drucken (Lebenslauf, Brief), auch im dunklen Design hell wie der Ausdruck. Kontraste auf
+     Weiss: Text 16.5:1, Nebentext 10.0:1, leise 6.3:1, Linie 3.5:1. Akzent auf Papier immer die mittlere Stufe. */
+  --papier: #FFFFFF; --papier-ink: #1C201D; --papier-ink2: #3E443F; --papier-leise: #5B625C; --papier-linie: #858A84;
+
+  /* Ocker als Hinweis (In Bearbeitung, Warnung, Anpassung): bis 24.12.2026 die Farbe von Bewerben, die jetzt Schiefer hat */
+  --ocker-m: #A57A12; --ocker-l: #E9C35B;
 
   /* Schriften: Titel mit Charakter, Text gut lesbar, Mono für Werte und Code */
   --schrift-titel: "Bricolage Grotesque", system-ui, sans-serif;
