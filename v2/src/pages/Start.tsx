@@ -14,7 +14,7 @@ export function Start() {
   return (
     <div className="app">
       <Kopf />
-      <main className="main wrap">
+      <main className="main wrap" data-fliessen="">
         <div className="start auftritt" key={schritt}>
           {schritt === "start" && <Willkommen weiter={setSchritt} />}
           {schritt === "neu" && <Neu zurueck={zurueck} />}

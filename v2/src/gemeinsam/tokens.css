@@ -59,6 +59,7 @@
   --app-haekeln-d: #4B2D4F; --app-haekeln-m: #85508A; --app-haekeln-l: #D3A6D6;
   --app-jass-d: #5A1420; --app-jass-m: #9B2335; --app-jass-l: #E8899A;
   --app-garderobe-d: #1E2F55; --app-garderobe-m: #3A5794; --app-garderobe-l: #9DB4E6;
+  --app-fitness-d: #2C4A10; --app-fitness-m: #4E7F1C; --app-fitness-l: #A3D36A;
 
   /* Reihen in Diagrammen und Zeitplänen, immer in dieser Reihenfolge (benachbarte sind auch bei Farbenblindheit zu
      unterscheiden). Rot fehlt, es gehört Fehlern. Nie allein: Die Sache steht immer als Text dabei. */

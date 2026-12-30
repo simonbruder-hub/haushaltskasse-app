@@ -12,7 +12,7 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 - **Offen bei Simon:**
   - Supabase (Entscheid 05.11.2026): gemeinsames Projekt mit Taktwerk, eine Anmeldung für beide Apps. Auf der Website verbindet sich die App von selbst damit (`src/lib/supabase.ts`, `GEMEINSAM`); lokal und in den Tests bleibt sie ohne Verbindung. Einrichtung (nur eure Adressen, Migrationen bis `…_m7_todo.sql`) im Repo `apps`, `konten/README.md`. Das bisherige Haushalt-Projekt hatte keine echten Daten und wird danach gelöscht.
   - Ob er einen Anthropic-API-Schlüssel für die KI-Erkennung eingetragen hat, wissen wir auch nicht.
-- **Bewegung (Auftrag 62, 30.12.2026):** gemeinsames Aussehen neu geholt; `main` hat `data-fliessen`, jede `.wahl-gruppe` `data-gleiten`, der Scanner `.ursprung` (nur Einblenden, `styles/scanner.css`). Gemessen mit `apps/scripts/bewegung.mjs` aus ViaTempo, Übersicht, Erfassen, Belege, Budget, Einkauf, To-do, Ausgleich: keine Meldung mehr ausser einem Sprung beim Wechsel Budget zu Erfassen.
+- **Bewegung (Auftrag 62, 30.12.2026):** gemeinsames Aussehen neu geholt (Stand ViaTempo main 1201469, mit Fitness im Menü); `main` hat `data-fliessen`, jede `.wahl-gruppe` `data-gleiten`, der Scanner `.ursprung` (nur Einblenden, `styles/scanner.css`). Gemessen mit `apps/scripts/bewegung.mjs` aus ViaTempo, Übersicht, Erfassen, Belege, Budget, Einkauf, To-do, Ausgleich: keine Meldung mehr ausser einem Sprung beim Wechsel Budget zu Erfassen.
 - **Alte App «Kasse unterwegs»:** liegt im Wurzelordner des Repositorys und bleibt in Gebrauch. Die neue App lädt von dort `ocr/` (Tesseract) und `bon.js` für die Offline-Texterkennung.
 
 ## 2. Wichtige Dateien (`v2/`)
@@ -144,6 +144,7 @@ Der Build in `neu/` wird mit eingecheckt: vor dem letzten Commit `npx vite build
 
 **Weitere offene Punkte:**
 - **OpenFoodFacts:** aus der Cloud-Umgebung nicht erreichbar, in Tests simuliert.
+- **Scanner öffnet nur mit Einblenden:** `dialog.vollbild.ursprung { scale: none !important }` in `styles/scanner.css`, weil Playwright die Knöpfe im Scanner mit der Skalierung dauernd als «not stable» meldet (m4.spec.ts). Ursache offen; die anderen Fenster wachsen aus ihrem Knopf.
 - **Korb-Modus** (Blueprint §3.2): EANs aus dem Laden mit den Zeilen des späteren Belegs paaren.
 - **Kantenerkennung** meldet auf einem leeren Tisch mit starkem Lichtverlauf manchmal eine Fläche (auch in der alten App).
 - **Belegfotos** liegen nur auf dem Handy, das sie aufgenommen hat (später Supabase Storage). Die KI-Erkennung könnte über eine Edge Function laufen, dann bliebe der Schlüssel auf dem Server.
