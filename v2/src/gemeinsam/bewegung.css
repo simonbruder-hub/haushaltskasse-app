@@ -1,4 +1,4 @@
-/* ViaTempo: Bewegung. Zwölf Bausteine für Rückmeldungen beim Bedienen (Entscheide vom 23. und 25.12.2026), Beispiele mit
+/* ViaTempo: Bewegung. Vierzehn Bausteine für Rückmeldungen beim Bedienen (Entscheide vom 23., 25. und 30.12.2026), Beispiele mit
    Erklärung: /apps/stil/#animationen. Braucht tokens.css und bausteine.css davor; das Verhalten steckt in bewegung.js.
    Zustände setzt nur bewegung.js, und zwar in eigenen data-Attributen: Preact und Vue lassen sie in Ruhe.
    Ohne Bewegung (Einstellung des Geräts) bleibt alles still und funktioniert trotzdem. */
@@ -30,7 +30,7 @@ html { -webkit-tap-highlight-color: transparent; }
 html:not([data-skript]) .thema-schalter { display: none; }
 .thema-bahn { position: relative; display: flex; align-items: center; justify-content: space-between; width: 60px; height: 32px; padding: 0 var(--abstand-8);
   border-radius: var(--radius-rund); box-shadow: inset 0 0 0 1.5px var(--line2); transition: box-shadow var(--dauer-kurz); }
-.thema-schalter:hover .thema-bahn { box-shadow: inset 0 0 0 1.5px var(--ink); }
+@media (hover: hover) { .thema-schalter:hover .thema-bahn { box-shadow: inset 0 0 0 1.5px var(--ink); } }
 .thema-bahn::before { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: var(--radius-rund); background: var(--btn);
   transition: translate var(--dauer-mittel) var(--kurve-feder), width var(--dauer-kurz) var(--kurve-sanft), height var(--dauer-kurz) var(--kurve-sanft),
     top var(--dauer-kurz) var(--kurve-sanft); }
@@ -92,7 +92,8 @@ html:not([data-skript]) .thema-schalter { display: none; }
 [data-gleiten] > :is(a, button):not(:disabled):active { scale: .95; }
 
 /* 5 Skelett und Auftritt: Platzhalter beim Laden (Gruppe mit aria-busy, Skelett mit aria-hidden), danach treten die
-   Inhalte weich auf; .auftritt-folge lässt die ersten acht Kinder nacheinander kommen */
+   Inhalte weich auf; .auftritt-folge lässt die ersten sechs Kinder kurz nacheinander kommen, nach 0.4 s
+   ruht alles */
 .skelett { display: block; border-radius: var(--radius-s); background-color: var(--zone);
   background-image: linear-gradient(90deg, transparent, light-dark(rgb(255 255 255 / .75), rgb(255 255 255 / .07)), transparent);
   background-size: 50% 100%; background-repeat: no-repeat; background-position: -100% 0; animation: skelett-glanz 1.4s ease-in-out infinite; }
@@ -101,13 +102,11 @@ html:not([data-skript]) .thema-schalter { display: none; }
 .skelett-zeile:nth-child(3n) { width: 64%; }
 @keyframes skelett-glanz { to { background-position: 200% 0; } }
 .auftritt, .auftritt-folge > * { animation: auftritt var(--dauer-mittel) var(--kurve-sanft) both; }
-.auftritt-folge > :nth-child(2) { animation-delay: 40ms; }
-.auftritt-folge > :nth-child(3) { animation-delay: 80ms; }
-.auftritt-folge > :nth-child(4) { animation-delay: 120ms; }
-.auftritt-folge > :nth-child(5) { animation-delay: 160ms; }
-.auftritt-folge > :nth-child(6) { animation-delay: 200ms; }
-.auftritt-folge > :nth-child(7) { animation-delay: 240ms; }
-.auftritt-folge > :nth-child(n+8) { animation-delay: 280ms; }
+.auftritt-folge > :nth-child(2) { animation-delay: 20ms; }
+.auftritt-folge > :nth-child(3) { animation-delay: 40ms; }
+.auftritt-folge > :nth-child(4) { animation-delay: 60ms; }
+.auftritt-folge > :nth-child(5) { animation-delay: 80ms; }
+.auftritt-folge > :nth-child(n+6) { animation-delay: 100ms; }
 @keyframes auftritt { from { opacity: 0; translate: 0 8px; } }
 /* Meldungen am Rand (.toast) kommen aus der Mitte, ihre Lage gehört der App */
 .toast { animation: meldung var(--dauer-mittel) var(--kurve-sanft) both; }
@@ -195,7 +194,7 @@ dialog.ursprung[open]::backdrop { background: rgb(15 20 17 / .36); }
 .herz { display: inline-grid; place-items: center; flex: none; width: var(--ziel); height: var(--ziel); padding: 0; border: 0;
   border-radius: var(--radius-rund); background: transparent; color: var(--ink2); cursor: pointer;
   transition: scale var(--dauer-mittel) var(--kurve-feder), background-color var(--dauer-kurz), color var(--dauer-kurz); }
-.herz:hover { background: var(--zone); }
+@media (hover: hover) { .herz:hover { background: var(--zone); } }
 .herz:active { scale: .86; }
 .herz[aria-pressed=true] { color: var(--rot); }
 .herz > * { grid-area: 1 / 1; }
@@ -209,10 +208,29 @@ dialog.ursprung[open]::backdrop { background: rgb(15 20 17 / .36); }
   translate: 0 70%; transition: translate var(--dauer-lang) var(--kurve-sanft); }
 .herz[aria-pressed=true] .herz-fuellung::before { translate: -50% -17%; }
 
+/* 13 Walze: data-walze an einem Bildfeld. ViaBewegung.walze(feld, bilder) legt ein Band aus den Bildern darüber und
+   rollt es wie die Walze eines Automaten von oben durch, bis das letzte Bild steht, das die App schon gezeichnet hat: So
+   sieht man, woher die Wahl kommt. Solange das Band läuft, ist der Inhalt des Felds verdeckt; das Band selbst ist für
+   Screenreader unsichtbar. */
+[data-walze] { position: relative; overflow: hidden; }
+[data-walze][data-walze-laeuft] > :not(.walze-band) { visibility: hidden; }
+.walze-band { position: absolute; inset: 0; display: grid; grid-auto-rows: 100%; place-items: center; pointer-events: none; }
+.walze-band > img { width: 100%; height: 100%; object-fit: contain; }
+
+/* 14 Umdrehen: data-umdrehen an einem Feld mit zwei Seiten als Kindern (Vorderseite, Rückseite); data-umgedreht zeigt
+   die Rückseite. Es dreht sich um die senkrechte Achse wie eine Karte. Ohne Framework dreht ein Knopf mit
+   data-umdrehen-knopf="id des Felds" (bewegung.js setzt an ihm aria-pressed). */
+[data-umdrehen] { display: grid; perspective: 1200px; }
+[data-umdrehen] > * { grid-area: 1 / 1; min-width: 0; backface-visibility: hidden; transform: rotateY(0);
+  transition: transform var(--dauer-lang) var(--kurve-sanft); }
+[data-umdrehen] > :nth-child(2) { transform: rotateY(-180deg); }
+[data-umdrehen][data-umgedreht] > :first-child { transform: rotateY(180deg); }
+[data-umdrehen][data-umgedreht] > :nth-child(2) { transform: rotateY(0); }
+
 /* Ohne Bewegung: auch auf Seiten ohne bausteine.css keine Übergänge und Animationen */
 @media (prefers-reduced-motion: reduce) {
   :is(.schalter-bahn, .thema-bahn, .halten, [data-magnet], [data-gleiten], .skelett, .auftritt, .auftritt-folge > *, .toast, :is(.knopf, .btn)[data-fortschritt],
-    .ursprung, .suche.klappbar, [data-wischen], .herz, .herz-fuellung, [data-gleiten] > *),
+    .ursprung, .suche.klappbar, [data-wischen], .herz, .herz-fuellung, [data-gleiten] > *, [data-umdrehen] > *),
   :is(.schalter-bahn, .thema-bahn, .halten, [data-gleiten], :is(.knopf, .btn)[data-fortschritt], [data-wischen-rechts], .herz-fuellung, .stapel)::before,
   :is(.schalter-bahn, :is(.knopf, .btn)[data-fortschritt], [data-wischen-links], .stapel)::after,
   dialog.ursprung::backdrop { transition: none !important; animation: none !important; }

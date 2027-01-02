@@ -25,6 +25,11 @@
      Inhalt wechselt. Voraussetzung: Die Seite zeichnet nur neu, was sich ändert (Preact, Vue, abgleich.js).
    - .suche.klappbar: data-offen hält die Suche offen, bis ein Tipp daneben fertig ist.
    - ViaBewegung.fortschritt(knopf) für Knöpfe mit Fortschritt, ViaBewegung.ansage(text) für Screenreader.
+   - data-walze an einem Bildfeld: ViaBewegung.walze(feld, bilder, { verzoegerung, richtung }) rollt die Bilder (vom alten
+     zum neuen) wie eine Walze durch und bleibt auf dem letzten stehen, das die App schon gezeichnet hat. Antwort: ein
+     Promise, wenn das Band weg ist (false ohne Bewegung oder ohne Bilder).
+   - data-umdrehen an einem Feld mit zwei Seiten: data-umgedreht zeigt die Rückseite (setzt die App); ohne Framework
+     dreht ein Knopf mit data-umdrehen-knopf="id des Felds" und trägt den Zustand in aria-pressed.
    Ohne Bewegung (Einstellung des Geräts): kein Magnet, keine Neigung, Bestätigen nur mit zweimal drücken. */
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -297,7 +302,7 @@
     k.style.setProperty('--wisch-x', '0px');
     k.style.setProperty('--wisch-r', '0deg');
     k.style.setProperty('--wisch-anteil', '0');
-    setTimeout(() => { if (k.getAttribute('data-wisch') === 'zurueck') wischRuhe(k); }, 620);
+    setTimeout(() => { if (k.getAttribute('data-wisch') === 'zurueck') wischRuhe(k); }, 420);
   }
   document.addEventListener('pointerdown', (e) => {
     const k = innen(e, '[data-wischen]');
@@ -427,7 +432,7 @@
     const h = innerHeight;
     const gehe = (el, tiefe, versatz) => {
       for (const k of el.children) {
-        if (k.matches(DIALOG)) continue;
+        if (k.matches(DIALOG) || k.classList.contains('walze-band')) continue; // das Band der Walze läuft für sich
         const r = k.getBoundingClientRect();
         if (!r.width && !r.height) {
           if (k.firstElementChild && getComputedStyle(k).display === 'contents') gehe(k, tiefe, versatz);
@@ -733,5 +738,53 @@
   einrichten();
   document.fonts?.ready.then(() => { for (const g of document.querySelectorAll('[data-gleiten]')) gleiten(g); });
 
-  window.ViaBewegung = { ansage, fortschritt, ursprung, wischen: wegfliegen };
+  /* Walze: ein Band aus Bildern rollt über einem Feld durch, wie die Walze eines Automaten, und bleibt auf dem letzten
+     Bild stehen. Die App hat das letzte Bild schon gezeichnet, das Band zeigt nur, woher es kommt. bilder vom alten zum
+     neuen; richtung «ab» (Standard): das Neue kommt von oben, «auf»: von unten. Dauer --dauer-mittel, ab dem vierten
+     Bild je 60 ms mehr. Ohne Bewegung passiert nichts. */
+  function walze(feld, bilder, optionen = {}) {
+    const { verzoegerung = 0, richtung = 'ab' } = optionen;
+    return new Promise((fertig) => {
+      if (still.matches || !(feld instanceof Element) || !feld.isConnected || !Array.isArray(bilder) || bilder.length < 2) { fertig(false); return; }
+      for (const alt of feld.querySelectorAll(':scope > .walze-band')) alt.remove();
+      const reihe = richtung === 'auf' ? bilder : [...bilder].reverse();
+      const band = document.createElement('div');
+      band.className = 'walze-band';
+      band.setAttribute('aria-hidden', 'true');
+      for (const adresse of reihe) {
+        const bild = new Image();
+        bild.src = adresse;
+        bild.alt = '';
+        bild.draggable = false;
+        band.append(bild);
+      }
+      const weg = `0 -${(reihe.length - 1) * 100}%`;
+      const [von, nach] = richtung === 'auf' ? ['0 0', weg] : [weg, '0 0'];
+      band.style.translate = von;
+      feld.setAttribute('data-walze-laeuft', '');
+      feld.append(band);
+      const mittel = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dauer-mittel')) || 300;
+      const a = band.animate([{ translate: von }, { translate: nach }],
+        { duration: mittel + Math.max(0, reihe.length - 3) * 60, delay: verzoegerung, easing: 'cubic-bezier(.25, 1.1, .35, 1)', fill: 'both' });
+      const ende = () => {
+        band.remove();
+        if (!feld.querySelector(':scope > .walze-band')) feld.removeAttribute('data-walze-laeuft');
+        fertig(true);
+      };
+      a.finished.then(ende, ende);
+    });
+  }
+
+  /* Umdrehen ohne Framework: ein Knopf mit data-umdrehen-knopf="id" dreht das Feld um und zeigt es in aria-pressed */
+  document.addEventListener('click', (e) => {
+    const k = innen(e, '[data-umdrehen-knopf]');
+    if (!k || k.disabled) return;
+    const feld = document.getElementById(k.getAttribute('data-umdrehen-knopf'));
+    if (!feld) return;
+    const um = !feld.hasAttribute('data-umgedreht');
+    feld.toggleAttribute('data-umgedreht', um);
+    k.setAttribute('aria-pressed', String(um));
+  });
+
+  window.ViaBewegung = { ansage, fortschritt, ursprung, wischen: wegfliegen, walze };
 })();
