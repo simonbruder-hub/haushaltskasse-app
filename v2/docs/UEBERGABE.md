@@ -1,4 +1,4 @@
-# Übergabe · Stand 29. Dezember 2026
+# Übergabe · Stand 2. Januar 2027
 
 Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der neuen App «Haushalt», wie wir arbeiten, was beim Bauen schon schiefging und was als Nächstes ansteht.
 
@@ -6,13 +6,13 @@ Dieses Dokument ist für einen neuen Chat gedacht. Es beschreibt den Stand der n
 
 - **Veröffentlicht:** https://simonbruder-hub.github.io/haushaltskasse-app/neu/ (Branch `main`, GitHub Pages).
 - **Fertig:** M1 Fundament, M2 Belege und Ausgleich, M3 Beleg-Scanner (mit Live-Dokumentscanner, ähnlichen Kürzeln, Kosten pro Scan), M4 Produkte und Preise, M5 Budget und Konten, Einkaufsliste (Datenbank-Version 6), To-do-Liste (Datenbank-Version 7, 29.12.2026, für das Wand-Display der Garderobe). Was die Module können, steht in `v2/README.md`.
-- **Ausbau in drei Schritten (OK von Simon am 24.12.2026):** 1. Fehler und Aussehen wie ViaTempo (gemacht), 2. Einkaufsliste von Hand, für beide gemeinsam (gemacht), 3. Budget mit Soll, Ist, Rest, Ampel, Diagrammen und Abo-Tracker (gebaut, Pull Request 4 wartet auf Simons OK).
+- **Ausbau in drei Schritten (OK von Simon am 24.12.2026):** 1. Fehler und Aussehen wie ViaTempo (gemacht), 2. Einkaufsliste von Hand, für beide gemeinsam (gemacht), 3. Budget mit Soll, Ist, Rest, Ampel, Diagrammen und Abo-Tracker (gemacht, Pull Request 4, gemergt am 26.12.2026).
 - **Bewusst nicht gebaut:** der Rest von M6 (QR-Rechnungen, Garantien) und M7 (Übernahme alter Daten). Simon will zuerst eine laufende App; beides ist optional (siehe §6). Nur auf Wunsch angehen.
 - **Nutzung:** Zurzeit nur Simon, auf seinem Handy. Die zweite Person ist angelegt; er erfasst auch Belege, die sie bezahlt hat. Alles ist für zwei Geräte und später ein gemeinsames Konto vorbereitet.
 - **Offen bei Simon:**
   - Supabase (Entscheid 05.11.2026): gemeinsames Projekt mit Taktwerk, eine Anmeldung für beide Apps. Auf der Website verbindet sich die App von selbst damit (`src/lib/supabase.ts`, `GEMEINSAM`); lokal und in den Tests bleibt sie ohne Verbindung. Einrichtung (nur eure Adressen, Migrationen bis `…_m7_todo.sql`) im Repo `apps`, `konten/README.md`. Das bisherige Haushalt-Projekt hatte keine echten Daten und wird danach gelöscht.
   - Ob er einen Anthropic-API-Schlüssel für die KI-Erkennung eingetragen hat, wissen wir auch nicht.
-- **Bewegung (Auftrag 62, 30.12.2026):** gemeinsames Aussehen neu geholt (Stand ViaTempo main 1201469, mit Fitness im Menü); `main` hat `data-fliessen`, jede `.wahl-gruppe` `data-gleiten`, der Scanner `.ursprung` (nur Einblenden, `styles/scanner.css`). Gemessen mit `apps/scripts/bewegung.mjs` aus ViaTempo, Übersicht, Erfassen, Belege, Budget, Einkauf, To-do, Ausgleich: keine Meldung mehr ausser einem Sprung beim Wechsel Budget zu Erfassen.
+- **Bewegung (Auftrag 62, 30.12.2026):** gemeinsames Aussehen am 02.01.2027 neu geholt (Stand ViaTempo main c471373): Wechsel dauern höchstens 0.4 statt 0.6 Sekunden, Farbwechsel beim Darüberfahren nur noch mit der Maus; `main` hat `data-fliessen`, jede `.wahl-gruppe` `data-gleiten`, der Scanner `.ursprung` (nur Einblenden, `styles/scanner.css`). Gemessen mit `apps/scripts/bewegung.mjs` aus ViaTempo, Übersicht, Erfassen, Belege, Budget, Einkauf, To-do, Ausgleich: keine Meldung mehr ausser einem Sprung beim Wechsel Budget zu Erfassen.
 - **Alte App «Kasse unterwegs»:** liegt im Wurzelordner des Repositorys und bleibt in Gebrauch. Die neue App lädt von dort `ocr/` (Tesseract) und `bon.js` für die Offline-Texterkennung.
 
 ## 2. Wichtige Dateien (`v2/`)

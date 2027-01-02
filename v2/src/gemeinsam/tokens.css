@@ -60,6 +60,7 @@
   --app-jass-d: #5A1420; --app-jass-m: #9B2335; --app-jass-l: #E8899A;
   --app-garderobe-d: #1E2F55; --app-garderobe-m: #3A5794; --app-garderobe-l: #9DB4E6;
   --app-fitness-d: #2C4A10; --app-fitness-m: #4E7F1C; --app-fitness-l: #A3D36A;
+  --app-projekte-d: #352A55; --app-projekte-m: #5E4B8B; --app-projekte-l: #B6A6E2;
 
   /* Reihen in Diagrammen und Zeitplänen, immer in dieser Reihenfolge (benachbarte sind auch bei Farbenblindheit zu
      unterscheiden). Rot fehlt, es gehört Fehlern. Nie allein: Die Sache steht immer als Text dabei. */
@@ -122,7 +123,7 @@
      schaltet bausteine.css alles ab */
   --dauer-kurz: 150ms;
   --dauer-mittel: 300ms;
-  --dauer-lang: 600ms;
+  --dauer-lang: 400ms;
   --kurve-feder: cubic-bezier(.3, 1.6, .5, 1);
   --kurve-sanft: cubic-bezier(.2, .8, .2, 1);
 
